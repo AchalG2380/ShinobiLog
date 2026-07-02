@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1019280342237",
+    "project_id": "shinobilog-77f51",
+    "storage_bucket": "shinobilog-77f51.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1019280342237:android:b2aeadc1b7142fb5846f34",
+        "android_client_info": {
+          "package_name": "com.example.shinobilog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADKwvwu6sR00EpgNvY2i_NFK4VrTRw8nM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
