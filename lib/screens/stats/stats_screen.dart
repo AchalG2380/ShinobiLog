@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_strings.dart';
 import '../../data/controllers/task_controller.dart';
 import '../../models/task_model.dart';
 import '../widgets/app_widgets.dart';
@@ -16,7 +18,7 @@ class StatsScreen extends StatefulWidget {
 class _StatsScreenState extends State<StatsScreen> {
   int _days = 7;
 
-  static const Color _bgColor = Color.fromRGBO(10, 9, 67, 1);
+  static const Color _bgColor = AppColors.background;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,7 @@ class _StatsScreenState extends State<StatsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Header ────────────────────────────────────────────
-              CustomScreenHeader(title: 'Performance'),
+              CustomScreenHeader(title: AppStrings.headerPerformance),
               const SizedBox(height: 10),
 
               // ── Summary cards ─────────────────────────────────────
@@ -41,13 +43,13 @@ class _StatsScreenState extends State<StatsScreen> {
                     .length;
                 return Row(
                   children: [
-                    StatsCard(title: 'Total Habits', value: '$total'),
+                    StatsCard(title: AppStrings.totalHabits, value: '$total'),
                     StatsCard(
-                      title: 'Period',
+                      title: AppStrings.period,
                       value: '${_days}d',
                     ),
                     StatsCard(
-                      title: 'Type Mix',
+                      title: AppStrings.typeMix,
                       value:
                           '${controller.tasks.where((t) => !t.isTask && t.type == "checkbox").length}✓ '
                           '${controller.tasks.where((t) => !t.isTask && t.type == "counter").length}#',
@@ -79,7 +81,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
               // ── Insights & Records Section ────────────────────────
               const Text(
-                'Insights & Records',
+                AppStrings.sectionInsights,
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 16,
@@ -94,12 +96,12 @@ class _StatsScreenState extends State<StatsScreen> {
                     return Container(
                       height: 100,
                       decoration: BoxDecoration(
-                        color: const Color.fromRGBO(37, 32, 91, 1),
+                        color: AppColors.card,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Center(
                         child: CircularProgressIndicator(
-                          color: Color.fromRGBO(156, 93, 227, 1),
+                          color: AppColors.primaryPurple,
                           strokeWidth: 2,
                         ),
                       ),
@@ -116,10 +118,10 @@ class _StatsScreenState extends State<StatsScreen> {
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color.fromRGBO(37, 32, 91, 1),
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: const Color.fromRGBO(156, 93, 227, 0.4),
+                        color: AppColors.border,
                       ),
                     ),
                     child: Column(
@@ -127,14 +129,14 @@ class _StatsScreenState extends State<StatsScreen> {
                         _buildInsightRow(
                           icon: Icons.check_circle_outline,
                           iconColor: Colors.greenAccent,
-                          title: "Today's Progress",
+                          title: AppStrings.todayProgress,
                           value: "$doneToday completed, $remainingToday remaining",
                         ),
                         const Divider(color: Colors.white10, height: 24),
                         _buildInsightRow(
                           icon: Icons.star_border_rounded,
                           iconColor: Colors.amberAccent,
-                          title: "All-Time Peak Day",
+                          title: AppStrings.allTimePeak,
                           value: bestDayCount > 0
                               ? "$bestDay ($bestDayCount completions)"
                               : "No completions logged yet",
@@ -143,7 +145,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         _buildInsightRow(
                           icon: Icons.bar_chart_rounded,
                           iconColor: Colors.blueAccent,
-                          title: "30-Day Activity Volume",
+                          title: AppStrings.activityVolume,
                           value: "$totalCompletions ticks/reps completed",
                         ),
                       ],
@@ -156,7 +158,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
               // ── Per-task charts ───────────────────────────────────
               const Text(
-                'Habit Charts',
+                AppStrings.sectionCharts,
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 16,
@@ -176,7 +178,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 if (habits.isEmpty) {
                   return const Center(
                     child: Text(
-                      'Add some habits to see stats here.',
+                      AppStrings.emptyStats,
                       style: TextStyle(color: Colors.white38),
                     ),
                   );

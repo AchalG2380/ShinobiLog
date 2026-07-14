@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/app_colors.dart';
 import '../../../data/controllers/task_controller.dart';
 import '../../../models/task_log.dart';
 import '../../../models/task_model.dart';
@@ -45,7 +46,7 @@ class _TaskBarChartState extends State<TaskBarChart> {
               lineTouchData: LineTouchData(
                 enabled: true,
                 touchTooltipData: LineTouchTooltipData(
-                  getTooltipColor: (spot) => const Color.fromRGBO(37, 32, 91, 0.9),
+                  getTooltipColor: (spot) => AppColors.card.withValues(alpha: 0.9),
                   getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
                     return touchedBarSpots.map((barSpot) {
                       final date = DateTime.now().subtract(
@@ -122,7 +123,7 @@ class _TaskBarChartState extends State<TaskBarChart> {
                 LineChartBarData(
                   spots: spots,
                   isCurved: true,
-                  color: const Color.fromRGBO(156, 93, 227, 1),
+                  color: AppColors.primaryPurple,
                   barWidth: 3,
                   isStrokeCapRound: true,
                   dotData: FlDotData(
@@ -130,7 +131,7 @@ class _TaskBarChartState extends State<TaskBarChart> {
                     getDotPainter: (spot, percent, barData, index) =>
                         FlDotCirclePainter(
                       radius: 4,
-                      color: const Color.fromRGBO(93, 19, 153, 1),
+                      color: AppColors.activePurple,
                       strokeWidth: 1.5,
                       strokeColor: Colors.white,
                     ),
@@ -139,8 +140,8 @@ class _TaskBarChartState extends State<TaskBarChart> {
                     show: true,
                     gradient: LinearGradient(
                       colors: [
-                        const Color.fromRGBO(156, 93, 227, 0.3),
-                        const Color.fromRGBO(93, 19, 153, 0.0),
+                        AppColors.primaryPurple.withValues(alpha: 0.3),
+                        AppColors.activePurple.withValues(alpha: 0.0),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,

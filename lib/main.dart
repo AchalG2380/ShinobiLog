@@ -7,6 +7,8 @@ import 'core/auth_service.dart';
 import 'data/controllers/task_controller.dart';
 import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
+import 'core/app_colors.dart';
+import 'core/app_strings.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/onBoarding/splash_screen.dart';
 
@@ -29,11 +31,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'ShinobiLog',
+      title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromRGBO(19, 69, 199, 1),
+          seedColor: AppColors.seedColor,
         ),
         fontFamily: 'Inter',
       ),

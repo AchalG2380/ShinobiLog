@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_strings.dart';
 import '../../data/controllers/task_controller.dart';
 import '../add_task/add_task_screen.dart';
 import '../widgets/app_widgets.dart';
@@ -9,7 +11,7 @@ import 'widgets/counter_task_card.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const Color _bgColor = Color.fromRGBO(10, 9, 67, 1);
+  static const Color _bgColor = AppColors.background;
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -114,7 +116,7 @@ class HomeScreen extends StatelessWidget {
                     // ── Counter tasks ──────────────────────────
                     if (counterTasks.isNotEmpty) ...[
                       _SectionTitle(
-                        title: 'Habits',
+                        title: AppStrings.sectionHabits,
                         icon: Icons.add_circle_outline,
                       ),
                       const SizedBox(height: 8),
@@ -140,7 +142,7 @@ class HomeScreen extends StatelessWidget {
                     // ── Checkbox tasks ─────────────────────────
                     if (checkboxTasks.isNotEmpty) ...[
                       _SectionTitle(
-                        title: 'Tasks',
+                        title: AppStrings.sectionTasks,
                         icon: Icons.check_circle_outline,
                       ),
                       const SizedBox(height: 8),
@@ -160,10 +162,10 @@ class HomeScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Get.to(() => const AddTaskScreen()),
-        backgroundColor: const Color.fromRGBO(93, 19, 153, 1),
+        backgroundColor: AppColors.activePurple,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: const Text(AppStrings.add, style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 6,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/app_colors.dart';
+import '../../../core/app_strings.dart';
 import '../../../data/controllers/task_controller.dart';
 import '../../../models/task_log.dart';
 
@@ -9,9 +11,9 @@ class CounterTaskCard extends StatelessWidget {
 
   const CounterTaskCard({super.key, required this.taskId, required this.title});
 
-  static const Color _cardColor = Color.fromRGBO(37, 32, 91, 1);
-  static const Color _activeColor = Color.fromRGBO(93, 19, 153, 1);
-  static const Color _borderColor = Color.fromRGBO(156, 93, 227, 1);
+  static const Color _cardColor = AppColors.card;
+  static const Color _activeColor = AppColors.activePurple;
+  static const Color _borderColor = AppColors.primaryPurple;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +120,7 @@ class CounterTaskCard extends StatelessWidget {
                                                     BorderRadius.circular(16),
                                               ),
                                               title: const Text(
-                                                'Set Count',
+                                                AppStrings.setCount,
                                                 style: TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 16,
@@ -133,7 +135,7 @@ class CounterTaskCard extends StatelessWidget {
                                                   color: Colors.white,
                                                 ),
                                                 decoration: const InputDecoration(
-                                                  hintText: 'Enter count',
+                                                  hintText: AppStrings.enterCount,
                                                   hintStyle: TextStyle(
                                                     color: Colors.white38,
                                                   ),
@@ -161,7 +163,7 @@ class CounterTaskCard extends StatelessWidget {
                                                   onPressed: () =>
                                                       Navigator.pop(ctx),
                                                   child: const Text(
-                                                    'Cancel',
+                                                    AppStrings.cancel,
                                                     style: TextStyle(
                                                       color: Colors.white54,
                                                     ),
@@ -184,7 +186,7 @@ class CounterTaskCard extends StatelessWidget {
                                                     Navigator.pop(ctx);
                                                   },
                                                   child: const Text(
-                                                    'Save',
+                                                    AppStrings.save,
                                                     style: TextStyle(
                                                       color: Color.fromRGBO(
                                                         156,

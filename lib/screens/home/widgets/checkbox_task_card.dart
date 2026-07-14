@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/app_colors.dart';
 import '../../../data/controllers/task_controller.dart';
 import '../../../models/task_log.dart';
 
@@ -13,9 +14,9 @@ class CheckboxTaskCard extends StatelessWidget {
     required this.title,
   });
 
-  static const Color _cardColor = Color.fromRGBO(37, 32, 91, 1);
-  static const Color _doneColor = Color.fromRGBO(22, 120, 80, 1);
-  static const Color _borderColor = Color.fromRGBO(156, 93, 227, 1);
+  static const Color _cardColor = AppColors.card;
+  static const Color _doneColor = AppColors.activeGreen;
+  static const Color _borderColor = AppColors.primaryPurple;
 
   @override
   Widget build(BuildContext context) {

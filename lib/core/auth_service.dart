@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
+import 'app_colors.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/auth/login_screen.dart';
 
@@ -27,7 +29,7 @@ class AuthService {
     }
   }
 
-  /// Sign in with Google account
+  /// Sign in with Google account (or link if currently an anonymous guest)
   static Future<void> signInWithGoogle() async {
     try {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
@@ -41,7 +43,13 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
-      await _auth.signInWithCredential(credential);
+      final user = _auth.currentUser;
+      if (user != null && user.isAnonymous) {
+        await user.linkWithCredential(credential);
+      } else {
+        await _auth.signInWithCredential(credential);
+      }
+
       isLocalGuest.value = false;
       Get.offAll(() => const HomeScreen());
     } catch (e) {
@@ -49,6 +57,8 @@ class AuthService {
         'Sign-In Failed',
         e.toString(),
         snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.card.withValues(alpha: 0.9),
+        colorText: Colors.white,
       );
     }
   }

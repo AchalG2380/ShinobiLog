@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_strings.dart';
 import '../../core/auth_service.dart';
 import '../widgets/app_widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  static const Color _bgColor = Color.fromRGBO(10, 9, 67, 1);
-  static const Color _cardColor = Color.fromRGBO(37, 32, 91, 1);
-  static const Color _accentColor = Color.fromRGBO(93, 19, 153, 1);
-  static const Color _borderColor = Color.fromRGBO(156, 93, 227, 0.4);
+  static const Color _bgColor = AppColors.background;
+  static const Color _cardColor = AppColors.card;
+  static const Color _accentColor = AppColors.accent;
+  static const Color _borderColor = AppColors.border;
 
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     final isGuest = AuthService.isLocalGuest.value || user == null || user.isAnonymous;
 
-    final String displayName = isGuest ? "Guest User" : (user.displayName ?? "User");
-    final String email = isGuest ? "Local storage only" : (user.email ?? "");
+    final String displayName = isGuest ? AppStrings.guestUserName : (user.displayName ?? "User");
+    final String email = isGuest ? AppStrings.guestUserEmail : (user.email ?? "");
     final String? photoUrl = isGuest ? null : user.photoURL;
 
     return Scaffold(
@@ -77,14 +79,14 @@ class ProfileScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 16),
+                          children: const [
+                            Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 16),
                             SizedBox(width: 6),
                             Text(
-                              "Unsaved guest session",
-                              style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold),
+                              AppStrings.guestSessionWarning,
+                              style: TextStyle(color: AppColors.warning, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -97,7 +99,7 @@ class ProfileScreen extends StatelessWidget {
 
               // ── Settings List ──────────────────────────────────
               const Text(
-                "Account Options",
+                AppStrings.accountOptions,
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 16,
@@ -109,17 +111,17 @@ class ProfileScreen extends StatelessWidget {
               if (isGuest) ...[
                 _buildTile(
                   icon: Icons.login_rounded,
-                  title: "Link Google Account",
-                  subtitle: "Sync habits across devices",
-                  iconColor: Colors.greenAccent,
+                  title: AppStrings.linkGoogleAccount,
+                  subtitle: AppStrings.linkGoogleSubtitle,
+                  iconColor: AppColors.success,
                   onTap: () => AuthService.signInWithGoogle(),
                 ),
               ],
 
               _buildTile(
                 icon: Icons.info_outline,
-                title: "About ShinobiLog",
-                subtitle: "Version 1.0.0",
+                title: AppStrings.aboutTitle,
+                subtitle: AppStrings.aboutSubtitle,
                 iconColor: Colors.blueAccent,
                 onTap: () {
                   Get.dialog(
@@ -128,15 +130,15 @@ class ProfileScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      title: const Text("ShinobiLog", style: TextStyle(color: Colors.white)),
+                      title: const Text(AppStrings.appName, style: TextStyle(color: Colors.white)),
                       content: const Text(
-                        "Become unstoppable by building daily consistency. Track checkboxes, counters, and view progress charts offline or sync to the cloud.",
+                        AppStrings.aboutContent,
                         style: TextStyle(color: Colors.white70, height: 1.4),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Get.back(),
-                          child: const Text("OK", style: TextStyle(color: Colors.purpleAccent)),
+                          child: const Text(AppStrings.ok, style: TextStyle(color: Colors.purpleAccent)),
                         ),
                       ],
                     ),
@@ -146,9 +148,9 @@ class ProfileScreen extends StatelessWidget {
 
               _buildTile(
                 icon: Icons.logout_rounded,
-                title: isGuest ? "Exit Guest Mode" : "Sign Out",
-                subtitle: isGuest ? "Clear temporary logs" : "Disconnect account",
-                iconColor: Colors.redAccent,
+                title: isGuest ? AppStrings.exitGuestMode : AppStrings.signOut,
+                subtitle: isGuest ? AppStrings.clearTemporaryLogs : AppStrings.disconnectAccount,
+                iconColor: AppColors.error,
                 onTap: () => AuthService.signOut(),
               ),
             ],

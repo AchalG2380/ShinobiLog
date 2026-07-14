@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/auth_service.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_strings.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
-  static const Color _bgColor = Color.fromRGBO(10, 9, 67, 1);
-  static const Color _accentColor = Color.fromRGBO(93, 19, 153, 1);
+  static const Color _bgColor = AppColors.background;
+  static const Color _accentColor = AppColors.accent;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +53,7 @@ class LoginScreen extends StatelessWidget {
 
               // ── App name ────────────────────────────────────────
               const Text(
-                'ShinobiLog',
+                AppStrings.appName,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 30,
@@ -61,7 +63,7 @@ class LoginScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Build habits. Track progress.\nBecome unstoppable.',
+                AppStrings.appSlogan,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white54,
@@ -74,10 +76,10 @@ class LoginScreen extends StatelessWidget {
 
               // ── Feature highlights ──────────────────────────────
               ...[
-                ('✓', 'Daily, weekly & monthly habit tracking'),
-                ('📊', 'Visual progress charts'),
-                ('🔄', 'Syncs across all your devices'),
-                ('📶', 'Works offline too'),
+                ('✓', AppStrings.highlightFeature1),
+                ('📊', AppStrings.highlightFeature2),
+                ('🔄', AppStrings.highlightFeature3),
+                ('📶', AppStrings.highlightFeature4),
               ].map(
                 (item) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
@@ -113,7 +115,7 @@ class LoginScreen extends StatelessWidget {
                         const Icon(Icons.login, size: 22),
                   ),
                   label: const Text(
-                    'Continue with Google',
+                    AppStrings.continueWithGoogle,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -139,7 +141,7 @@ class LoginScreen extends StatelessWidget {
                   onPressed: AuthService.continueAsGuest,
                   icon: const Icon(Icons.person_outline, size: 22, color: Colors.white70),
                   label: const Text(
-                    'Continue as Guest',
+                    AppStrings.continueAsGuest,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
@@ -158,7 +160,7 @@ class LoginScreen extends StatelessWidget {
 
               // ── Sign in hint ────────────────────────────────────
               const Text(
-                'Sign in to sync your habits securely across devices.',
+                AppStrings.loginHint,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white24, fontSize: 12),
               ),
