@@ -2,35 +2,122 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class TaskModel {
   final String id;
-  final String taskName;
-  final String taskDescription;
-  final bool isCompleted;
-  final String taskFrequency;
-  final String taskPriority;
-  final DateTime taskDateTime;
-  final String taskId;
+  final String title;
+  final String type; // 'checkbox' | 'counter'
+  final String recurrence; // 'once' | 'daily' | 'weekly' | 'monthly'
+  final DateTime createdAt;
+  final bool showOnHome;
+  final String? description;
+  final DateTime? dueDate;
+  final String? reminderTime;
+  final bool isTask;
 
   TaskModel({
     required this.id,
-    required this.taskName,
-    required this.taskDescription,
-    required this.isCompleted,
-    required this.taskFrequency,
-    required this.taskPriority,
-    required this.taskDateTime,
-    required this.taskId,
+    required this.title,
+    required this.type,
+    required this.recurrence,
+    required this.createdAt,
+    this.showOnHome = true,
+    this.description,
+    this.dueDate,
+    this.reminderTime,
+    this.isTask = false,
   });
 
-  factory TaskModel.fromMap(Map<String, dynamic> map) {
+  factory TaskModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+
+    // Safely parse createdAt field, fallback to older taskDateTime, or default to now
+    DateTime parsedCreatedAt;
+    if (data['createdAt'] is Timestamp) {
+      parsedCreatedAt = (data['createdAt'] as Timestamp).toDate();
+    } else if (data['taskDateTime'] is Timestamp) {
+      parsedCreatedAt = (data['taskDateTime'] as Timestamp).toDate();
+    } else {
+      parsedCreatedAt = DateTime.now();
+    }
+
+    DateTime? parsedDueDate;
+    if (data['dueDate'] is Timestamp) {
+      parsedDueDate = (data['dueDate'] as Timestamp).toDate();
+    }
+
     return TaskModel(
-      id: map['id'],
-      taskName: map['taskName'],
-      taskDescription: map['taskDescription'],
-      isCompleted: map['isCompleted'],
-      taskFrequency: map['taskFrequency'],
-      taskPriority: map['taskPriority'],
-      taskDateTime: map['taskDateTime'],
-      taskId: map['taskId'],
+      id: doc.id,
+      title: data['title'] ?? data['taskName'] ?? '',
+      type: data['type'] ?? 'checkbox',
+      recurrence: data['recurrence'] ?? data['taskFrequency'] ?? 'daily',
+      createdAt: parsedCreatedAt,
+      showOnHome: data['showOnHome'] ?? true,
+      description: data['description'],
+      dueDate: parsedDueDate,
+      reminderTime: data['reminderTime'],
+      isTask: data['isTask'] ?? false,
     );
+  }
+
+  Map<String, dynamic> toFirestore() => {
+    'title': title,
+    'type': type,
+    'recurrence': recurrence,
+    'createdAt': Timestamp.fromDate(createdAt),
+    'showOnHome': showOnHome,
+    if (description != null) 'description': description,
+    if (dueDate != null) 'dueDate': Timestamp.fromDate(dueDate!),
+    if (reminderTime != null) 'reminderTime': reminderTime,
+    'isTask': isTask,
+  };
+
+  TaskModel copyWith({
+    String? title,
+    String? type,
+    String? recurrence,
+    bool? showOnHome,
+    String? description,
+    DateTime? dueDate,
+    String? reminderTime,
+    bool? isTask,
+  }) {
+    return TaskModel(
+      id: id,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      recurrence: recurrence ?? this.recurrence,
+      createdAt: createdAt,
+      showOnHome: showOnHome ?? this.showOnHome,
+      description: description ?? this.description,
+      dueDate: dueDate ?? this.dueDate,
+      reminderTime: reminderTime ?? this.reminderTime,
+      isTask: isTask ?? this.isTask,
+    );
+  }
+
+  /// Returns true if this task should appear on the home screen today
+  bool get shouldShowToday {
+    final now = DateTime.now();
+
+    // One-time tasks
+    if (recurrence == 'once') {
+      if (dueDate != null) {
+        return dueDate!.year == now.year &&
+            dueDate!.month == now.month &&
+            dueDate!.day == now.day;
+      }
+      return true; // if no due date, show on the home page today
+    }
+
+    switch (recurrence) {
+      case 'daily':
+        return true;
+      case 'weekly':
+        // Show on same weekday as created
+        return now.weekday == createdAt.weekday;
+      case 'monthly':
+        // Show on same day-of-month as created
+        return now.day == createdAt.day;
+      default:
+        return false;
+    }
   }
 }

@@ -1,0 +1,547 @@
+
+<style>
+.guide-wrap { padding: 1rem 0; color: var(--text-primary); }
+.phase { margin-bottom: 2rem; }
+.phase-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+.phase-badge { background: var(--bg-accent); color: var(--text-accent); font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.phase-title { font-size: 16px; font-weight: 500; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; }
+.card-title { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.card-body { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+.code { background: var(--surface-0); border: 0.5px solid var(--border); border-radius: 6px; padding: 0.75rem 1rem; font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); line-height: 1.7; margin: 8px 0; overflow-x: auto; white-space: pre; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin: 2px; font-weight: 500; }
+.tag-purple { background: #EEEDFE; color: #3C3489; }
+.tag-teal { background: #E1F5EE; color: #085041; }
+.tag-amber { background: #FAEEDA; color: #633806; }
+.tag-coral { background: #FAECE7; color: #712B13; }
+.tag-green { background: #EAF3DE; color: #27500A; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-accent); color: var(--text-accent); font-size: 12px; font-weight: 500; flex-shrink: 0; }
+.step-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.step-content { font-size: 13px; color: var(--text-secondary); line-height: 1.6; flex: 1; }
+.step-label { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+.nav-tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab-btn { padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--border); background: var(--surface-1); color: var(--text-secondary); font-size: 13px; cursor: pointer; transition: all 0.15s; }
+.tab-btn.active { background: var(--bg-accent); color: var(--text-accent); border-color: var(--border-accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+@media(prefers-color-scheme:dark){
+  .tag-purple{background:#3C3489;color:#CECBF6}
+  .tag-teal{background:#085041;color:#9FE1CB}
+  .tag-amber{background:#633806;color:#FAC775}
+  .tag-coral{background:#712B13;color:#F5C4B3}
+  .tag-green{background:#27500A;color:#C0DD97}
+}
+</style>
+
+<div class="guide-wrap">
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+    <button class="tab-btn" onclick="showTab('firebase')">Firebase setup</button>
+    <button class="tab-btn" onclick="showTab('models')">Data models</button>
+    <button class="tab-btn" onclick="showTab('screens')">Screens</button>
+    <button class="tab-btn" onclick="showTab('logic')">Core logic</button>
+    <button class="tab-btn" onclick="showTab('build')">Build order</button>
+  </div>
+
+  <div id="tab-overview" class="tab-content active">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">The idea</span><span class="phase-title">What this app does</span></div>
+      <div class="row">
+        <div class="card">
+          <div class="card-title">Checkbox task</div>
+          <div class="card-body">Done or not done per day. Tap to toggle. Examples: meditation, reading, journaling. Graph shows full/empty bar per day.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Counter task</div>
+          <div class="card-body">Tap + to increment a number. Examples: push-ups, glasses of water, pages read. Graph bar height = count that day.</div>
+        </div>
+      </div>
+      <div class="row3" style="margin-top:10px">
+        <div class="card">
+          <div class="card-title">Daily</div>
+          <div class="card-body">Appears every day on home screen automatically.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Weekly</div>
+          <div class="card-body">Appears once per week. Great for gym or laundry.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Monthly</div>
+          <div class="card-body">Appears once per month. Good for reviews or bills.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Tech stack</span><span class="phase-title">What you will use</span></div>
+      <div class="card">
+        <div class="card-body">
+          <span class="tag tag-purple">Flutter</span>
+          <span class="tag tag-teal">Firebase Auth</span>
+          <span class="tag tag-teal">Firestore</span>
+          <span class="tag tag-teal">Firebase Hosting</span>
+          <span class="tag tag-amber">GetX</span>
+          <span class="tag tag-coral">fl_chart</span>
+          <span class="tag tag-green">google_sign_in</span>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-title">pubspec.yaml packages</div>
+        <div class="code">firebase_core: ^3.0.0
+firebase_auth: ^5.0.0
+cloud_firestore: ^5.0.0
+google_sign_in: ^6.0.0
+get: ^4.6.6
+fl_chart: ^0.68.0</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">App screens</span><span class="phase-title">4 screens, 1 bottom nav</span></div>
+      <div class="row">
+        <div class="card">
+          <div class="card-title">Home</div>
+          <div class="card-body">Today's tasks. Checkbox cards + counter cards with tap-to-increment. Grouped by type.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Add task</div>
+          <div class="card-body">Title field. Toggle: checkbox or counter. Recurrence picker: daily / weekly / monthly.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">All tasks</div>
+          <div class="card-body">Full list of every task. Edit or delete. Filter by recurrence tab.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Stats</div>
+          <div class="card-body">Bar chart per task. Switch between 7-day / 30-day view. Color = done, gray = missed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-firebase" class="tab-content">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Step 1</span><span class="phase-title">Create Firebase project</span></div>
+      <div class="step-row"><span class="step-num">1</span><div class="step-content"><span class="step-label">Go to console.firebase.google.com</span>Click "Add project" → name it (e.g. habit-tracker) → disable Google Analytics (not needed) → Create.</div></div>
+      <div class="step-row"><span class="step-num">2</span><div class="step-content"><span class="step-label">Add Flutter app</span>In project settings → "Add app" → choose Flutter icon → follow the FlutterFire CLI setup. Run: <span style="font-family:var(--font-mono);font-size:12px">dart pub global activate flutterfire_cli</span> then <span style="font-family:var(--font-mono);font-size:12px">flutterfire configure</span></div></div>
+      <div class="step-row"><span class="step-num">3</span><div class="step-content"><span class="step-label">Enable Google Sign-In</span>Firebase console → Authentication → Sign-in method → Enable Google. Add your SHA-1 key for Android (run: keytool -list -v -keystore ~/.android/debug.keystore).</div></div>
+      <div class="step-row"><span class="step-num">4</span><div class="step-content"><span class="step-label">Create Firestore database</span>Firestore Database → Create database → Start in test mode (switch to rules later) → choose nearest region.</div></div>
+      <div class="step-row"><span class="step-num">5</span><div class="step-content"><span class="step-label">Initialize in main.dart</span></div></div>
+      <div class="code">void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(MyApp());
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Step 2</span><span class="phase-title">Firestore security rules</span></div>
+      <div class="card-body" style="font-size:13px;margin-bottom:8px">Each user can only read/write their own data. Paste this in Firestore → Rules:</div>
+      <div class="code">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+  }
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Step 3</span><span class="phase-title">Firestore data structure</span></div>
+      <div class="code">users/
+  {uid}/
+    tasks/
+      {taskId}          ← one doc per task
+        title: "Push-ups"
+        type: "counter"     ← or "checkbox"
+        recurrence: "daily" ← or "weekly" / "monthly"
+        createdAt: Timestamp
+
+    logs/
+      {taskId_2024-01-15}   ← key = taskId + date
+        taskId: "abc123"
+        date: Timestamp
+        count: 42           ← for counter tasks
+        done: true          ← for checkbox tasks</div>
+      <div class="card" style="margin-top:10px">
+        <div class="card-title">Why this structure?</div>
+        <div class="card-body">Tasks and logs are separate subcollections under each user. You can query all logs for one task efficiently. The log key (taskId_date) ensures one log per task per day — no duplicates possible.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-models" class="tab-content">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Models</span><span class="phase-title">Task model</span></div>
+      <div class="code">class Task {
+  final String id;
+  final String title;
+  final String type;        // 'checkbox' | 'counter'
+  final String recurrence;  // 'daily' | 'weekly' | 'monthly'
+  final DateTime createdAt;
+
+  Task({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.recurrence,
+    required this.createdAt,
+  });
+
+  factory Task.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map&lt;String, dynamic&gt;;
+    return Task(
+      id: doc.id,
+      title: data['title'],
+      type: data['type'],
+      recurrence: data['recurrence'],
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    );
+  }
+
+  Map&lt;String, dynamic&gt; toFirestore() => {
+    'title': title,
+    'type': type,
+    'recurrence': recurrence,
+    'createdAt': Timestamp.fromDate(createdAt),
+  };
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Models</span><span class="phase-title">TaskLog model</span></div>
+      <div class="code">class TaskLog {
+  final String taskId;
+  final DateTime date;
+  int count;    // counter tasks: how many done
+  bool done;    // checkbox tasks: true/false
+
+  TaskLog({
+    required this.taskId,
+    required this.date,
+    this.count = 0,
+    this.done = false,
+  });
+
+  // Key used as Firestore doc ID — one log per task per day
+  String get docId =>
+    '${taskId}_${date.year}-${date.month}-${date.day}';
+
+  factory TaskLog.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map&lt;String, dynamic&gt;;
+    return TaskLog(
+      taskId: data['taskId'],
+      date: (data['date'] as Timestamp).toDate(),
+      count: data['count'] ?? 0,
+      done: data['done'] ?? false,
+    );
+  }
+
+  Map&lt;String, dynamic&gt; toFirestore() => {
+    'taskId': taskId,
+    'date': Timestamp.fromDate(date),
+    'count': count,
+    'done': done,
+  };
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Controller</span><span class="phase-title">TaskController (GetX)</span></div>
+      <div class="code">class TaskController extends GetxController {
+  final _db = FirebaseFirestore.instance;
+  final _auth = FirebaseAuth.instance;
+
+  RxList&lt;Task&gt; tasks = &lt;Task&gt;[].obs;
+  RxBool loading = true.obs;
+
+  String get uid => _auth.currentUser!.uid;
+  CollectionReference get _tasks =>
+    _db.collection('users').doc(uid).collection('tasks');
+  CollectionReference get _logs =>
+    _db.collection('users').doc(uid).collection('logs');
+
+  @override
+  void onInit() {
+    super.onInit();
+    _listenToTasks();  // real-time listener
+  }
+
+  void _listenToTasks() {
+    _tasks.snapshots().listen((snap) {
+      tasks.value = snap.docs.map(
+        (d) => Task.fromFirestore(d)
+      ).toList();
+      loading.value = false;
+    });
+  }
+
+  Future&lt;void&gt; addTask(Task task) =>
+    _tasks.doc(task.id).set(task.toFirestore());
+
+  Future&lt;void&gt; deleteTask(String taskId) =>
+    _tasks.doc(taskId).delete();
+
+  Future&lt;TaskLog&gt; getOrCreateLog(String taskId, DateTime date) async {
+    final log = TaskLog(taskId: taskId, date: date);
+    final doc = await _logs.doc(log.docId).get();
+    if (doc.exists) return TaskLog.fromFirestore(doc);
+    await _logs.doc(log.docId).set(log.toFirestore());
+    return log;
+  }
+
+  Future&lt;void&gt; toggleDone(String taskId, DateTime date) async {
+    final log = await getOrCreateLog(taskId, date);
+    await _logs.doc(log.docId).update({'done': !log.done});
+  }
+
+  Future&lt;void&gt; incrementCount(String taskId, DateTime date) async {
+    final log = await getOrCreateLog(taskId, date);
+    await _logs.doc(log.docId).update({'count': log.count + 1});
+  }
+
+  Future&lt;List&lt;TaskLog&gt;&gt; getLogsForTask(
+    String taskId, int days
+  ) async {
+    final since = DateTime.now().subtract(Duration(days: days));
+    final snap = await _logs
+      .where('taskId', isEqualTo: taskId)
+      .where('date', isGreaterThan: Timestamp.fromDate(since))
+      .get();
+    return snap.docs.map((d) => TaskLog.fromFirestore(d)).toList();
+  }
+}</div>
+    </div>
+  </div>
+
+  <div id="tab-screens" class="tab-content">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Screen 1</span><span class="phase-title">Login screen</span></div>
+      <div class="card">
+        <div class="card-title">What it does</div>
+        <div class="card-body">Full-screen with app logo, "Sign in with Google" button. On tap calls FirebaseAuth Google sign-in flow. On success, navigate to Home and initialize TaskController.</div>
+      </div>
+      <div class="code">// Auth service
+Future&lt;void&gt; signInWithGoogle() async {
+  final googleUser = await GoogleSignIn().signIn();
+  final googleAuth = await googleUser!.authentication;
+  final credential = GoogleAuthProvider.credential(
+    accessToken: googleAuth.accessToken,
+    idToken: googleAuth.idToken,
+  );
+  await FirebaseAuth.instance.signInWithCredential(credential);
+  Get.offAll(() => HomeScreen());
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Screen 2</span><span class="phase-title">Home screen</span></div>
+      <div class="card">
+        <div class="card-title">What it shows</div>
+        <div class="card-body">Today's date at top. List of tasks that are relevant today (daily = always, weekly = if this is their day, monthly = if this is their week). Two card types below.</div>
+      </div>
+      <div class="row">
+        <div class="card">
+          <div class="card-title">Checkbox card</div>
+          <div class="card-body">Title + checkbox on the right. Tap anywhere to toggle. Green fill when done, gray when not. Read current state from Firestore log.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Counter card</div>
+          <div class="card-body">Title + big number in center + "+" button on right. Each tap calls incrementCount(). Number updates in real time via Obx stream.</div>
+        </div>
+      </div>
+      <div class="code">// Counter card tap (inside Obx)
+GestureDetector(
+  onTap: () => controller.incrementCount(task.id, today),
+  child: Row(children: [
+    Text(task.title),
+    Spacer(),
+    Text('$count', style: TextStyle(fontSize: 28)),
+    IconButton(
+      icon: Icon(Icons.add),
+      onPressed: () => controller.incrementCount(task.id, today),
+    ),
+  ]),
+)</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Screen 3</span><span class="phase-title">Add task screen</span></div>
+      <div class="card">
+        <div class="card-title">Form fields</div>
+        <div class="card-body">Text field for title. Toggle switch for type (Checkbox / Counter). SegmentedButton for recurrence (Daily / Weekly / Monthly). Save button calls controller.addTask().</div>
+      </div>
+      <div class="code">// Save button
+void _save() {
+  if (_titleController.text.isEmpty) return;
+  final task = Task(
+    id: const Uuid().v4(),
+    title: _titleController.text,
+    type: _isCounter ? 'counter' : 'checkbox',
+    recurrence: _recurrence, // 'daily', 'weekly', 'monthly'
+    createdAt: DateTime.now(),
+  );
+  controller.addTask(task);
+  Get.back();
+}</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Screen 4</span><span class="phase-title">Stats screen</span></div>
+      <div class="card">
+        <div class="card-title">Layout</div>
+        <div class="card-body">Row of tabs at top: "7 days" / "30 days". Below: a scrollable list where each task has its own bar chart showing completion over the selected period.</div>
+      </div>
+      <div class="code">// Using fl_chart BarChart
+BarChart(
+  BarChartData(
+    barGroups: logs.asMap().entries.map((e) {
+      final log = e.value;
+      final value = task.type == 'counter'
+        ? log.count.toDouble()
+        : (log.done ? 1.0 : 0.0);
+      return BarChartGroupData(
+        x: e.key,
+        barRods: [BarChartRodData(
+          toY: value,
+          color: value > 0 ? Colors.green : Colors.grey[300],
+          width: 12,
+          borderRadius: BorderRadius.circular(4),
+        )],
+      );
+    }).toList(),
+  ),
+)</div>
+    </div>
+  </div>
+
+  <div id="tab-logic" class="tab-content">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Core logic 1</span><span class="phase-title">Which tasks show on home today?</span></div>
+      <div class="code">bool shouldShowToday(Task task) {
+  final now = DateTime.now();
+  switch (task.recurrence) {
+    case 'daily':
+      return true;
+    case 'weekly':
+      // Show on same weekday as task was created
+      return now.weekday == task.createdAt.weekday;
+    case 'monthly':
+      // Show on same day of month as task was created
+      return now.day == task.createdAt.day;
+    default:
+      return false;
+  }
+}</div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-body">In HomeScreen, filter: <span style="font-family:var(--font-mono);font-size:12px">controller.tasks.where(shouldShowToday).toList()</span> — this is all the "define once, shows automatically" logic.</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Core logic 2</span><span class="phase-title">Log key — no duplicates</span></div>
+      <div class="code">// The docId ensures one log per task per day
+// "abc123_2024-1-15" is the Firestore doc ID
+String get docId =>
+  '${taskId}_${date.year}-${date.month}-${date.day}';
+
+// getOrCreateLog uses .set() with merge:false style
+// If doc already exists, we just read it — no duplicate</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Core logic 3</span><span class="phase-title">Auth state — which screen to show</span></div>
+      <div class="code">// In main.dart — wrap with StreamBuilder
+StreamBuilder&lt;User?&gt;(
+  stream: FirebaseAuth.instance.authStateChanges(),
+  builder: (context, snap) {
+    if (snap.connectionState == ConnectionState.waiting)
+      return SplashScreen();
+    if (snap.hasData)
+      return HomeScreen();  // user is logged in
+    return LoginScreen();   // not logged in
+  },
+)</div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Core logic 4</span><span class="phase-title">Offline support</span></div>
+      <div class="code">// Enable once in main.dart — Firestore caches locally
+FirebaseFirestore.instance.settings = const Settings(
+  persistenceEnabled: true,
+  cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+);</div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-body">After this, the app works fully offline. Writes queue up and sync automatically when internet returns. You get Hive-level offline performance for free.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-build" class="tab-content">
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Build order</span><span class="phase-title">7 steps from zero to done</span></div>
+
+      <div class="step-row"><span class="step-num">1</span><div class="step-content"><span class="step-label">Firebase + Flutter setup</span>Create Firebase project. Run flutterfire configure. Add packages to pubspec.yaml. Initialize in main.dart. Test that app runs with Firebase connected.</div></div>
+
+      <div class="step-row"><span class="step-num">2</span><div class="step-content"><span class="step-label">Auth flow</span>Build LoginScreen with Google Sign-In button. Wire up AuthService. Add the StreamBuilder in main.dart to route between Login and Home. Test sign-in and sign-out.</div></div>
+
+      <div class="step-row"><span class="step-num">3</span><div class="step-content"><span class="step-label">Data models + TaskController</span>Create Task and TaskLog models with fromFirestore / toFirestore. Build TaskController with GetX. Add the Firestore listener. Register controller in main.dart via Get.put().</div></div>
+
+      <div class="step-row"><span class="step-num">4</span><div class="step-content"><span class="step-label">Add task screen</span>Build the form. Wire save to controller.addTask(). Test that tasks appear in Firestore console. This verifies your write path before building the home screen.</div></div>
+
+      <div class="step-row"><span class="step-num">5</span><div class="step-content"><span class="step-label">Home screen</span>Build checkbox cards and counter cards. Implement shouldShowToday() filter. Wire toggleDone() and incrementCount(). Wrap cards in Obx so they react to state changes instantly.</div></div>
+
+      <div class="step-row"><span class="step-num">6</span><div class="step-content"><span class="step-label">Stats screen</span>Add fl_chart. Build getLogsForTask() query. Render BarChart per task. Add 7-day / 30-day toggle at top. Style: green bars for done/count > 0, gray for missed.</div></div>
+
+      <div class="step-row"><span class="step-num">7</span><div class="step-content"><span class="step-label">Polish + deploy</span>Add bottom navigation bar across all 4 screens. Add edit / delete on All Tasks screen. Set Firestore security rules (no more test mode). Enable offline persistence. If building for web: run flutter build web then firebase deploy.</div></div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-badge">Folder structure</span><span class="phase-title">Where everything lives</span></div>
+      <div class="code">lib/
+  main.dart
+  firebase_options.dart       ← auto-generated by flutterfire
+  core/
+    auth_service.dart
+    app_colors.dart
+  data/
+    models/
+      task_model.dart
+      task_log.dart
+    controllers/
+      task_controller.dart
+  screens/
+    login/
+      login_screen.dart
+    home/
+      home_screen.dart
+      widgets/
+        checkbox_task_card.dart
+        counter_task_card.dart
+    add_task/
+      add_task_screen.dart
+    stats/
+      stats_screen.dart
+      widgets/
+        task_bar_chart.dart
+    all_tasks/
+      all_tasks_screen.dart</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>

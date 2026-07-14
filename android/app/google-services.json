@@ -12,7 +12,20 @@
           "package_name": "com.example.shinobilog"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1019280342237-isvd1gukujpluifgbk5ogl5n4bvbui3q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.shinobilog",
+            "certificate_hash": "d450871d2dcb097a973299e7517bcbf7c93135ee"
+          }
+        },
+        {
+          "client_id": "1019280342237-ecd9cm1ucjib8p0re5ncnqpu19ssekgi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyADKwvwu6sR00EpgNvY2i_NFK4VrTRw8nM"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1019280342237-ecd9cm1ucjib8p0re5ncnqpu19ssekgi.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1019280342237-hn2knsk66de1e3jrm2f8vbm3o0d6jvrp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.shinobilog"
+              }
+            }
+          ]
         }
       }
     }
