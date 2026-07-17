@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../core/app_colors.dart';
 import '../../../data/controllers/task_controller.dart';
 import '../../../models/task_log.dart';
+import '../../shared/ai_bottom_sheet.dart';
 
 class CheckboxTaskCard extends StatelessWidget {
   final String taskId;
@@ -158,6 +159,27 @@ class CheckboxTaskCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (task != null && !task.isTask) ...[
+                  IconButton(
+                    icon: const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 18),
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) => AiBottomSheet(
+                          pageContext: 'Habit: $title',
+                          prefillPrompt:
+                              "Analyze my consistency for the habit '$title' over the last 30 days and give me 3 actionable suggestions to improve my streak.",
+                        ),
+                      );
+                    },
+                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(4),
+                    tooltip: 'Analyze Habit',
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 // Type badge
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

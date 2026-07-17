@@ -1,335 +1,237 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../core/app_colors.dart';
-import '../../core/app_strings.dart';
+import '../../data/controllers/home_controller.dart';
+import '../../data/controllers/quote_controller.dart';
+import '../../data/controllers/reminder_controller.dart';
 import '../../data/controllers/task_controller.dart';
-import '../add_task/add_task_screen.dart';
+import '../../data/controllers/news_controller.dart';
+import '../../data/models/reminder_model.dart';
+import '../../data/models/news_item.dart';
 import '../widgets/app_widgets.dart';
-import 'widgets/checkbox_task_card.dart';
-import 'widgets/counter_task_card.dart';
+import '../habits/habits_screen.dart';
+import '../motivation/motivation_screen.dart';
+import '../notes/notes_screen.dart';
+import '../reminders/reminders_screen.dart';
+import '../settings/settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const Color _bgColor = AppColors.background;
-
-  String _getGreeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning 🌅';
-    if (hour < 17) return 'Good afternoon ☀️';
-    return 'Good evening 🌙';
-  }
-
-  String _formatDate() {
-    final now = DateTime.now();
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return '${days[now.weekday - 1]}, ${now.day} ${months[now.month]}';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<TaskController>();
+    final homeCtrl = Get.find<HomeController>();
 
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Obx(() {
-          if (controller.loading.value) {
+          if (homeCtrl.loading.value) {
             return const Center(
               child: CircularProgressIndicator(color: Colors.white),
             );
           }
 
-          final todayTasks = controller.tasks
-              .where((t) => t.shouldShowToday && t.showOnHome)
-              .toList();
-          final checkboxTasks = todayTasks
-              .where((t) => t.type == 'checkbox')
-              .toList();
-          final counterTasks = todayTasks
-              .where((t) => t.type == 'counter')
-              .toList();
-
-          // Sort completed checkbox tasks/habits to the bottom
-          checkboxTasks.sort((a, b) {
-            final aDone = controller.todayLogs[a.id]?.done ?? false;
-            final bDone = controller.todayLogs[b.id]?.done ?? false;
-            if (aDone && !bDone) return 1;
-            if (!aDone && bDone) return -1;
-            return 0;
-          });
-
-          // Sort counter tasks with progress to the bottom
-          counterTasks.sort((a, b) {
-            final aCount = controller.todayLogs[a.id]?.count ?? 0;
-            final bCount = controller.todayLogs[b.id]?.count ?? 0;
-            final aHasProgress = aCount > 0;
-            final bHasProgress = bCount > 0;
-            if (aHasProgress && !bHasProgress) return 1;
-            if (!aHasProgress && bHasProgress) return -1;
-            return 0;
-          });
-
-          return RefreshIndicator(
-            onRefresh: () async => controller.tasks.refresh(),
-            color: Colors.purple,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 16),
-
-                  // ── Header ─────────────────────────────────────
-                  _HomeHeader(greeting: _getGreeting(), dateStr: _formatDate()),
-                  const SizedBox(height: 20),
-
-                  // ── Today's summary card ───────────────────────
-                  _TodaySummaryCard(
-                    total: todayTasks.length,
-                    checkboxCount: checkboxTasks.length,
-                    counterCount: counterTasks.length,
-                  ),
-                  const SizedBox(height: 24),
-
-                  if (todayTasks.isEmpty) ...[
-                    _EmptyState(
-                      onAddTap: () => Get.to(() => const AddTaskScreen()),
-                    ),
-                  ] else ...[
-                    // ── Counter tasks ──────────────────────────
-                    if (counterTasks.isNotEmpty) ...[
-                      _SectionTitle(
-                        title: AppStrings.sectionHabits,
-                        icon: Icons.add_circle_outline,
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 160,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: counterTasks.length,
-                          itemBuilder: (context, index) {
-                            final t = counterTasks[index];
-                            return Container(
-                              width: 145,
-                              margin: const EdgeInsets.only(right: 12),
-                              child: CounterTaskCard(taskId: t.id, title: t.title),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // ── Checkbox tasks ─────────────────────────
-                    if (checkboxTasks.isNotEmpty) ...[
-                      _SectionTitle(
-                        title: AppStrings.sectionTasks,
-                        icon: Icons.check_circle_outline,
-                      ),
-                      const SizedBox(height: 8),
-                      ...checkboxTasks.map(
-                        (t) => CheckboxTaskCard(taskId: t.id, title: t.title),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                  ],
-
-                  const SizedBox(height: 100), // Bottom nav clearance
-                ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: CustomScreenHeader(title: 'ShinobiLog'),
               ),
-            ),
+              Expanded(
+                child: ReorderableListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  onReorder: (oldIndex, newIndex) {
+                    final newOrder = List<String>.from(homeCtrl.widgetOrder);
+                    if (newIndex > oldIndex) newIndex -= 1;
+                    final item = newOrder.removeAt(oldIndex);
+                    newOrder.insert(newIndex, item);
+                    homeCtrl.saveOrder(newOrder);
+                  },
+                  children: homeCtrl.widgetOrder
+                      .map((key) => _buildDashboardWidget(key))
+                      .toList(),
+                ),
+              ),
+            ],
           );
         }),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.to(() => const AddTaskScreen()),
-        backgroundColor: AppColors.activePurple,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text(AppStrings.add, style: TextStyle(fontWeight: FontWeight.bold)),
-        elevation: 6,
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      bottomNavigationBar: const BottomBar(),
     );
+  }
+
+  Widget _buildDashboardWidget(String key) {
+    switch (key) {
+      case 'motivation':
+        return _MotivationWidget(key: ValueKey(key));
+      case 'reminders':
+        return _RemindersWidget(key: ValueKey(key));
+      case 'tasks':
+        return _TasksWidget(key: ValueKey(key));
+      case 'notes':
+        return _NotesWidget(key: ValueKey(key));
+      case 'news':
+        return _NewsWidget(key: ValueKey(key));
+      default:
+        return SizedBox(key: ValueKey(key));
+    }
   }
 }
 
-// ─── Sub-widgets ─────────────────────────────────────────────────────────────
+// ── Dashboard card shell ──────────────────────────────────────────────────────
 
-class _HomeHeader extends StatelessWidget {
-  final String greeting;
-  final String dateStr;
-  const _HomeHeader({required this.greeting, required this.dateStr});
+class _DashboardCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color iconColor;
+  final Widget child;
+  final VoidCallback? onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<TaskController>();
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              greeting,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              dateStr,
-              style: const TextStyle(color: Colors.white54, fontSize: 14),
-            ),
-          ],
-        ),
-        StreamBuilder<int>(
-          stream: controller.watchMaxStreak(),
-          builder: (context, snapshot) {
-            final maxStreak = snapshot.data ?? 0;
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color.fromRGBO(37, 32, 91, 1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white12),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.local_fire_department,
-                    color: Colors.orange,
-                    size: 24,
-                  ),
-                  if (maxStreak > 0) ...[
-                    const SizedBox(width: 4),
-                    Text(
-                      '$maxStreak',
-                      style: const TextStyle(
-                        color: Colors.orangeAccent,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _TodaySummaryCard extends StatelessWidget {
-  final int total;
-  final int checkboxCount;
-  final int counterCount;
-  const _TodaySummaryCard({
-    required this.total,
-    required this.checkboxCount,
-    required this.counterCount,
+  const _DashboardCard({
+    required this.title,
+    required this.icon,
+    required this.iconColor,
+    required this.child,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color.fromRGBO(93, 19, 153, 1),
-            Color.fromRGBO(58, 18, 144, 1),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: iconColor, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                const Icon(
+                  Icons.drag_indicator_rounded,
+                  color: Colors.white24,
+                  size: 20,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            child,
           ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color.fromRGBO(156, 93, 227, 1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "Today's Tasks",
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '$total ${total == 1 ? 'task' : 'tasks'} scheduled',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _Chip(
-                icon: Icons.check_circle_outline,
-                label: '$checkboxCount Task',
-              ),
-              const SizedBox(width: 8),
-              _Chip(
-                icon: Icons.add_circle_outline,
-                label: '$counterCount Habit',
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _Chip({required this.icon, required this.label});
+// ── Live home widgets ─────────────────────────────────────────────────────────
+
+class _MotivationWidget extends StatelessWidget {
+  const _MotivationWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white12,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    final ctrl = Get.find<QuoteController>();
+    return Obx(() {
+      final q = ctrl.currentQuote.value;
+      return _DashboardCard(
+        title: 'Daily Motivation',
+        icon: Icons.lightbulb_outline_rounded,
+        iconColor: Colors.amberAccent,
+        onTap: () => Get.to(() => const MotivationScreen()),
+        child: Text(
+          q != null
+              ? '"${q.content}"\n— ${q.author}'
+              : 'Loading quote...',
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+            height: 1.4,
+          ),
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    });
+  }
+}
+
+class _RemindersWidget extends StatelessWidget {
+  const _RemindersWidget({super.key});
+
+  String _formatDateTime(DateTime dt) {
+    const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final h = dt.hour.toString().padLeft(2, '0');
+    final m = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day} ${months[dt.month]}  $h:$m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = Get.find<ReminderController>();
+    return Obx(() {
+      final upcoming = ctrl.upcomingReminders.take(2).toList();
+      return _DashboardCard(
+        title: 'Upcoming Reminders',
+        icon: Icons.alarm_rounded,
+        iconColor: Colors.purpleAccent,
+        onTap: () => Get.to(() => const RemindersScreen()),
+        child: upcoming.isEmpty
+            ? const Text(
+                'No upcoming reminders.',
+                style: TextStyle(color: Colors.white38, fontSize: 13),
+              )
+            : Column(
+                children: upcoming
+                    .map((r) => _ReminderRow(reminder: r, fmt: _formatDateTime))
+                    .toList(),
+              ),
+      );
+    });
+  }
+}
+
+class _ReminderRow extends StatelessWidget {
+  final ReminderModel reminder;
+  final String Function(DateTime) fmt;
+  const _ReminderRow({required this.reminder, required this.fmt});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white70, size: 14),
-          const SizedBox(width: 4),
+          const Icon(Icons.circle, color: Colors.purpleAccent, size: 7),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              reminder.title,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           Text(
-            label,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            fmt(reminder.dateTime),
+            style: const TextStyle(color: Colors.white38, fontSize: 11),
           ),
         ],
       ),
@@ -337,67 +239,142 @@ class _Chip extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  const _SectionTitle({required this.title, required this.icon});
+class _TasksWidget extends StatelessWidget {
+  const _TasksWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.white54, size: 18),
-        const SizedBox(width: 6),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
+    final ctrl = Get.find<TaskController>();
+    return Obx(() {
+      final today = ctrl.tasks.where((t) => t.shouldShowToday && t.showOnHome).toList();
+      return _DashboardCard(
+        title: "Today's Focus",
+        icon: Icons.checklist_rounded,
+        iconColor: Colors.greenAccent,
+        onTap: () => Get.toNamed('/habits') ?? Get.to(() => const HabitsScreen()),
+        child: today.isEmpty
+            ? const Text(
+                'No tasks scheduled for today.',
+                style: TextStyle(color: Colors.white38, fontSize: 13),
+              )
+            : Column(
+                children: today.take(4).map((t) {
+                  final log = ctrl.todayLogs[t.id];
+                  final done = log?.done == true ||
+                      (t.type == 'counter' && (log?.count ?? 0) > 0);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      children: [
+                        Icon(
+                          done ? Icons.check_circle : Icons.radio_button_unchecked,
+                          color: done ? AppColors.activePurple : Colors.white30,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t.title,
+                            style: TextStyle(
+                              color: done ? Colors.white38 : Colors.white70,
+                              decoration: done ? TextDecoration.lineThrough : null,
+                              fontSize: 13,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+      );
+    });
+  }
+}
+
+class _NotesWidget extends StatelessWidget {
+  const _NotesWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _DashboardCard(
+      title: 'Recent Notes',
+      icon: Icons.note_alt_outlined,
+      iconColor: Colors.blueAccent,
+      onTap: () => Get.to(() => const NotesScreen()),
+      child: const Text(
+        'Tap to browse and create notes in your folders.',
+        style: TextStyle(color: Colors.white54, fontSize: 13),
+      ),
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  final VoidCallback onAddTap;
-  const _EmptyState({required this.onAddTap});
+class _NewsWidget extends StatelessWidget {
+  const _NewsWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
+    final ctrl = Get.find<NewsController>();
+    return Obx(() {
+      final items = ctrl.headlines.take(3).toList();
+      return _DashboardCard(
+        title: 'News Brief',
+        icon: Icons.newspaper_rounded,
+        iconColor: Colors.orangeAccent,
+        onTap: () => Get.to(() => const SettingsScreen()),
+        child: ctrl.isLoading.value
+            ? const Text(
+                'Loading headlines...',
+                style: TextStyle(color: Colors.white38, fontSize: 13),
+              )
+            : items.isEmpty
+                ? const Text(
+                    'No headlines loaded. Pull to refresh.',
+                    style: TextStyle(color: Colors.white38, fontSize: 13),
+                  )
+                : Column(
+                    children: items
+                        .map((n) => _NewsHeadline(item: n))
+                        .toList(),
+                  ),
+      );
+    });
+  }
+}
+
+class _NewsHeadline extends StatelessWidget {
+  final NewsItem item;
+  const _NewsHeadline({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 60),
-          const Icon(Icons.spa_outlined, color: Colors.white24, size: 72),
-          const SizedBox(height: 16),
-          const Text(
-            'No habits today',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Start tracking your habits to build\nconsistency day by day.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white38, fontSize: 14),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: onAddTap,
-            icon: const Icon(Icons.add),
-            label: const Text('Add your first habit'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color.fromRGBO(93, 19, 153, 1),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+          const Text('•', style: TextStyle(color: Colors.orangeAccent, fontSize: 14)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                      color: Colors.white70, fontSize: 13, height: 1.3),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (item.source.isNotEmpty)
+                  Text(
+                    item.source,
+                    style: const TextStyle(color: Colors.white30, fontSize: 10),
+                  ),
+              ],
             ),
           ),
         ],

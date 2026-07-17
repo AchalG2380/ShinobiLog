@@ -1,0 +1,512 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.wrap{padding:1rem 0;color:var(--text-primary)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.5rem}
+.tab{padding:6px 14px;border-radius:20px;border:0.5px solid var(--border);background:var(--surface-1);color:var(--text-secondary);font-size:13px;cursor:pointer;transition:all .15s}
+.tab.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--surface-1);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px}
+.card-t{font-size:14px;font-weight:500;margin-bottom:6px}
+.card-b{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.code{background:var(--surface-0);border:0.5px solid var(--border);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:12px;line-height:1.7;margin:8px 0;overflow-x:auto;white-space:pre;color:var(--text-primary)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;margin:2px}
+.b-purple{background:#EEEDFE;color:#3C3489}.b-teal{background:#E1F5EE;color:#085041}
+.b-amber{background:#FAEEDA;color:#633806}.b-coral{background:#FAECE7;color:#712B13}
+.b-green{background:#EAF3DE;color:#27500A}.b-blue{background:#E6F1FB;color:#0C447C}
+.b-gray{background:#F1EFE8;color:#444441}
+.step{display:flex;gap:10px;margin-bottom:12px;align-items:flex-start}
+.num{width:22px;height:22px;border-radius:50%;background:var(--bg-accent);color:var(--text-accent);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-body{font-size:13px;color:var(--text-secondary);line-height:1.6;flex:1}
+.step-t{font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:2px}
+.section-h{font-size:15px;font-weight:500;margin-bottom:12px;margin-top:20px;display:flex;align-items:center;gap:8px}
+.section-h:first-child{margin-top:0}
+.tag-row{margin-bottom:12px}
+.warn{background:var(--bg-warning);border:0.5px solid var(--border-warning);border-radius:8px;padding:.75rem 1rem;font-size:13px;color:var(--text-warning);margin-bottom:10px}
+.ok{background:var(--bg-success);border:0.5px solid var(--border-success);border-radius:8px;padding:.75rem 1rem;font-size:13px;color:var(--text-success);margin-bottom:10px}
+.pill{display:inline-block;background:var(--surface-0);border:0.5px solid var(--border);border-radius:4px;font-family:var(--font-mono);font-size:11px;padding:1px 5px;color:var(--text-secondary)}
+hr{border:none;border-top:0.5px solid var(--border);margin:16px 0}
+@media(prefers-color-scheme:dark){
+  .b-purple{background:#3C3489;color:#CECBF6}.b-teal{background:#085041;color:#9FE1CB}
+  .b-amber{background:#633806;color:#FAC775}.b-coral{background:#712B13;color:#F5C4B3}
+  .b-green{background:#27500A;color:#C0DD97}.b-blue{background:#0C447C;color:#B5D4F4}
+  .b-gray{background:#444441;color:#D3D1C7}
+}
+</style>
+<div class="wrap">
+<div class="tabs">
+  <button class="tab on" onclick="show('overview',this)">Overview</button>
+  <button class="tab" onclick="show('features',this)">Features</button>
+  <button class="tab" onclick="show('stack',this)">Tech stack</button>
+  <button class="tab" onclick="show('data',this)">Data models</button>
+  <button class="tab" onclick="show('screens',this)">Screens</button>
+  <button class="tab" onclick="show('ai',this)">AI layer</button>
+  <button class="tab" onclick="show('existing',this)">Your existing code</button>
+  <button class="tab" onclick="show('order',this)">Build order</button>
+</div>
+
+<div id="pane-overview" class="pane on">
+  <div class="section-h">What this app is</div>
+  <div class="card"><div class="card-b">A single all-in-one daily life app — like combining Notion, Habitica, Day One, and Google News into one clean product. Everything is synced to the cloud under a Google account. The UI is clean and widget-based so it never feels overwhelming.</div></div>
+  <div class="grid3">
+    <div class="card"><div class="card-t">For daily use</div><div class="card-b">Tasks, habits, reminders, journal — things you touch every single day.</div></div>
+    <div class="card"><div class="card-t">For long term</div><div class="card-b">Notes, money tracking, weight/height logs, and stats you can look back on months later.</div></div>
+    <div class="card"><div class="card-t">AI-powered</div><div class="card-b">Claude AI embedded — analyzes habits, helps write notes and journals, answers questions about your own data.</div></div>
+  </div>
+  <div class="section-h">App name suggestion</div>
+  <div class="card"><div class="card-b">You already have <span class="pill">ShinobiLog</span> — keep it. It's unique, memorable, and fits a "personal log / life tracker" concept perfectly.</div></div>
+  <div class="section-h">The 10 feature modules</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">1. News feed</div><div class="card-b">Google News RSS filtered by user-selected topics/catalogues. Short summaries on home.</div></div>
+    <div class="card"><div class="card-t">2. Notes + folders</div><div class="card-b">Rich text notes organized in user-created folders. AI can read and help edit them.</div></div>
+    <div class="card"><div class="card-t">3. Habit tracker</div><div class="card-b">Daily checkbox or counter habits. Streak tracking, charts, AI analysis. (Your existing ShinobiLog feature — merged in.)</div></div>
+    <div class="card"><div class="card-t">4. Body metrics</div><div class="card-b">Height and weight log with date. Chart showing progress over time.</div></div>
+    <div class="card"><div class="card-t">5. Reminders</div><div class="card-b">Time-based reminders shown on home page and as push notifications.</div></div>
+    <div class="card"><div class="card-t">6. Motivation</div><div class="card-b">Quote of the day, pin system, catalogues (anime, CEO, etc.), add your own.</div></div>
+    <div class="card"><div class="card-t">7. Journal + money</div><div class="card-b">Daily diary entries by date. Money section: income, expense, investment per day.</div></div>
+    <div class="card"><div class="card-t">8. AI assistant</div><div class="card-b">Floating AI button on every page. Context-aware — knows your habits, notes, journal if you allow it.</div></div>
+    <div class="card"><div class="card-t">9. Task tracker</div><div class="card-b">Tasks with due time and checkbox. Recurring: daily / weekly / monthly.</div></div>
+    <div class="card"><div class="card-t">10. Auth + sync</div><div class="card-b">Google Sign-In. All data in Firestore, synced across devices instantly.</div></div>
+  </div>
+</div>
+
+<div id="pane-features" class="pane">
+  <div class="section-h">Feature 1 — News feed</div>
+  <div class="warn">Fetching a specific website's content directly is very hard (most block scraping). Better approach: use Google News RSS feed filtered by category/keyword.</div>
+  <div class="card"><div class="card-t">How it works</div><div class="card-b">User picks topics (Tech, Sports, Business, etc.) in Settings. App fetches Google News RSS: <span class="pill">https://news.google.com/rss/search?q=flutter&hl=en-IN</span>. Parse XML, show top 5–10 items as cards on home page. Tap card → open article in in-app browser (<span class="pill">url_launcher</span>). Refresh every 2 hours via background fetch.</div></div>
+  <div class="card"><div class="card-t">Packages needed</div><div class="card-b"><span class="pill">http</span> for fetching · <span class="pill">xml</span> for parsing RSS · <span class="pill">url_launcher</span> for opening articles · <span class="pill">flutter_background_fetch</span> for refresh</div></div>
+  <hr>
+  <div class="section-h">Feature 2 — Notes + folders</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Folder system</div><div class="card-b">User creates folders (Work, Personal, Ideas). Notes live inside a folder. Folders are Firestore subcollections under the user.</div></div>
+    <div class="card"><div class="card-t">Note content</div><div class="card-b">Title + body text. Optional: rich text via <span class="pill">flutter_quill</span>. Pinnable. AI can summarize or expand any note.</div></div>
+  </div>
+  <hr>
+  <div class="section-h">Feature 3 — Habit tracker (your ShinobiLog — merged)</div>
+  <div class="ok">This is your existing work. It slots directly into the habits page of this app. The data models (Task + TaskLog), the Firestore structure, and the shouldShowToday() logic all stay exactly as designed.</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Checkbox habits</div><div class="card-b">Done / not done per day. Study, meditation. Bar chart shows 1 or 0.</div></div>
+    <div class="card"><div class="card-t">Counter habits</div><div class="card-b">Tap + to count. Push-ups, water. Bar chart shows count.</div></div>
+  </div>
+  <div class="card"><div class="card-t">New additions for LifeOS</div><div class="card-b">Streak counter shown on each habit card. AI analysis button per habit — AI reads last 30 days of logs and gives suggestions. Heatmap calendar view option alongside bar chart.</div></div>
+  <hr>
+  <div class="section-h">Feature 4 — Body metrics</div>
+  <div class="card"><div class="card-b">Simple log: date + weight (kg) + height (cm, optional — height rarely changes). Chart shows weight trend over time using <span class="pill">fl_chart</span>. Stored as <span class="pill">metrics</span> subcollection under user.</div></div>
+  <hr>
+  <div class="section-h">Feature 5 — Reminders</div>
+  <div class="card"><div class="card-b">User creates reminder with title + date/time. <span class="pill">flutter_local_notifications</span> + <span class="pill">timezone</span> packages schedule a push notification. Upcoming reminders shown as cards on home page. Firestore stores them; local notifications are scheduled on app open.</div></div>
+  <hr>
+  <div class="section-h">Feature 6 — Motivation</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Quote source</div><div class="card-b">Use <span class="pill">quotable.io</span> free API — <span class="pill">https://api.quotable.io/random?tags=inspirational</span>. Supports tags: motivational, wisdom, success, etc. User can map their catalogue pick (CEO → leadership tag, Anime → add your own).</div></div>
+    <div class="card"><div class="card-t">Pin system</div><div class="card-b">Pin any quote → stored in Firestore <span class="pill">pinned_quotes</span>. Pinned quotes always show at top. Below: new random quote + last 3 shown quotes (stored locally in memory).</div></div>
+  </div>
+  <div class="card"><div class="card-t">Catalogue system</div><div class="card-b">User picks category in Settings → app maps it to API tags or a local curated list. For Anime/Movies — maintain a small hardcoded JSON list of quotes since APIs don't have these specifically.</div></div>
+  <hr>
+  <div class="section-h">Feature 7 — Journal + money tracker</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Journal entry</div><div class="card-b">One entry per day (or multiple). Title + long text body. Stored by date. AI can help write, summarize, or reflect.</div></div>
+    <div class="card"><div class="card-t">Money section</div><div class="card-b">Per journal entry: add transactions — amount, type (income / expense / investment), category, note. Running balance shown. Monthly summary chart.</div></div>
+  </div>
+  <hr>
+  <div class="section-h">Feature 8 — AI assistant</div>
+  <div class="card"><div class="card-t">Floating AI button</div><div class="card-b">Circular button bottom-right on every screen. Tap → bottom sheet with text input. User types question → calls Claude API → shows answer in chat-style UI within the sheet.</div></div>
+  <div class="card"><div class="card-t">Context permissions</div><div class="card-b">In Settings, user can toggle: "Allow AI to read my habits", "Allow AI to read my journal", "Allow AI to read my notes". When on, the AI call includes a system prompt with that data as context.</div></div>
+  <div class="card"><div class="card-t">In-page AI help</div><div class="card-b">Each page has its own AI shortcut — Habits page has "Analyze my habits" button, Notes page has "Summarize this note", Journal has "Help me write today's entry". These pre-fill the AI sheet with context-aware prompts.</div></div>
+  <hr>
+  <div class="section-h">Feature 9 — Task tracker</div>
+  <div class="card"><div class="card-b">Tasks with title + due date/time + recurrence (daily / weekly / monthly / one-time) + checkbox. Shown on home page as a list. Also has own full Tasks page. This is the core of your ShinobiLog — already designed and partially built.</div></div>
+  <hr>
+  <div class="section-h">Feature 10 — Home page widget system</div>
+  <div class="card"><div class="card-t">Draggable widgets</div><div class="card-b">Use <span class="pill">ReorderableListView</span> for drag-up/down widget reordering. Each home widget is a card: News, Motivation quote, Reminders, Tasks, Quick notes. Order is saved to Firestore so it persists across devices.</div></div>
+</div>
+
+<div id="pane-stack" class="pane">
+  <div class="section-h">Full tech stack</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Framework</div><div class="card-b"><span class="badge b-purple">Flutter</span> Cross-platform: Android, iOS, Web. One codebase.</div></div>
+    <div class="card"><div class="card-t">State management</div><div class="card-b"><span class="badge b-purple">GetX</span> Already in your ShinobiLog. Keep it everywhere.</div></div>
+    <div class="card"><div class="card-t">Auth</div><div class="card-b"><span class="badge b-teal">Firebase Auth</span> <span class="badge b-green">google_sign_in</span> One-tap Google login.</div></div>
+    <div class="card"><div class="card-t">Database</div><div class="card-b"><span class="badge b-teal">Cloud Firestore</span> With offline persistence enabled.</div></div>
+    <div class="card"><div class="card-t">Charts</div><div class="card-b"><span class="badge b-blue">fl_chart</span> Bar charts, line charts for habits, weight, money.</div></div>
+    <div class="card"><div class="card-t">Notifications</div><div class="card-b"><span class="badge b-amber">flutter_local_notifications</span> + <span class="badge b-amber">timezone</span></div></div>
+    <div class="card"><div class="card-t">AI</div><div class="card-b"><span class="badge b-coral">Anthropic Claude API</span> via http calls. Your API key stored securely.</div></div>
+    <div class="card"><div class="card-t">News</div><div class="card-b"><span class="badge b-blue">http</span> + <span class="badge b-blue">xml</span> for Google News RSS parsing.</div></div>
+    <div class="card"><div class="card-t">Quotes</div><div class="card-b"><span class="badge b-green">quotable.io</span> Free API, no key needed.</div></div>
+    <div class="card"><div class="card-t">Notes editor</div><div class="card-b"><span class="badge b-amber">flutter_quill</span> Rich text support (bold, lists, etc.).</div></div>
+  </div>
+  <div class="section-h">pubspec.yaml</div>
+  <div class="code">dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.0.0
+  firebase_auth: ^5.0.0
+  cloud_firestore: ^5.0.0
+  google_sign_in: ^6.0.0
+
+  # State management
+  get: ^4.6.6
+
+  # Charts
+  fl_chart: ^0.68.0
+
+  # Notifications
+  flutter_local_notifications: ^17.0.0
+  timezone: ^0.9.0
+
+  # Network / parsing
+  http: ^1.2.0
+  xml: ^6.5.0
+  url_launcher: ^6.3.0
+
+  # Notes editor
+  flutter_quill: ^10.0.0
+
+  # Utils
+  uuid: ^4.4.0
+  intl: ^0.19.0
+  shared_preferences: ^2.2.0</div>
+  <div class="section-h">Folder structure</div>
+  <div class="code">lib/
+  main.dart
+  firebase_options.dart
+  core/
+    auth_service.dart
+    ai_service.dart          ← Claude API calls
+    news_service.dart        ← RSS fetch + parse
+    quote_service.dart       ← quotable.io
+    notification_service.dart
+    app_colors.dart
+    app_routes.dart
+  data/
+    models/
+      task_model.dart        ← from ShinobiLog ✓
+      task_log.dart          ← from ShinobiLog ✓
+      note_model.dart
+      folder_model.dart
+      journal_model.dart
+      money_transaction.dart
+      metric_model.dart
+      reminder_model.dart
+      quote_model.dart
+    controllers/
+      task_controller.dart   ← from ShinobiLog ✓
+      note_controller.dart
+      journal_controller.dart
+      habit_controller.dart
+      metric_controller.dart
+      reminder_controller.dart
+      quote_controller.dart
+      ai_controller.dart
+  screens/
+    auth/
+      login_screen.dart
+    home/
+      home_screen.dart
+      widgets/
+        news_widget.dart
+        motivation_widget.dart
+        reminder_widget.dart
+        task_widget.dart
+    habits/
+      habits_screen.dart
+      widgets/
+        habit_card.dart
+        habit_chart.dart
+    tasks/
+      tasks_screen.dart
+    notes/
+      notes_screen.dart
+      folder_screen.dart
+      note_editor.dart
+    journal/
+      journal_screen.dart
+      journal_entry_screen.dart
+      money_section.dart
+    motivation/
+      motivation_screen.dart
+    metrics/
+      metrics_screen.dart
+    reminders/
+      reminders_screen.dart
+    settings/
+      settings_screen.dart
+    shared/
+      ai_bottom_sheet.dart    ← floating AI button + sheet</div>
+</div>
+
+<div id="pane-data" class="pane">
+  <div class="section-h">Firestore structure (full)</div>
+  <div class="code">users/
+  {uid}/
+    tasks/          ← ShinobiLog ✓ (Task model)
+      {taskId}/
+        title, type, recurrence, createdAt
+
+    logs/           ← ShinobiLog ✓ (TaskLog model)
+      {taskId_yyyy-MM-dd}/
+        taskId, date, count, done
+
+    notes/
+      {noteId}/
+        title, body, folderId, createdAt, updatedAt, isPinned
+
+    folders/
+      {folderId}/
+        name, createdAt, color
+
+    journal/
+      {yyyy-MM-dd}/         ← one doc per day
+        title, body, mood, createdAt, updatedAt
+
+    money/
+      {transactionId}/
+        date, amount, type (income|expense|investment)
+        category, note
+
+    metrics/
+      {metricId}/
+        date, weight, height, note
+
+    reminders/
+      {reminderId}/
+        title, dateTime, isCompleted, recurrence
+
+    pinned_quotes/
+      {quoteId}/
+        text, author, catalogue, pinnedAt
+
+    settings/
+      preferences/
+        homeWidgetOrder: [news, motivation, reminders, tasks, notes]
+        newsTopics: [Technology, Business]
+        motivationCatalogue: CEO
+        aiCanReadHabits: true
+        aiCanReadJournal: false
+        aiCanReadNotes: false</div>
+
+  <div class="section-h">Key models</div>
+  <div class="code">// Note model
+class Note {
+  final String id, title, body, folderId;
+  final bool isPinned;
+  final DateTime createdAt, updatedAt;
+}
+
+// Journal entry
+class JournalEntry {
+  final String id, title, body;
+  final DateTime date;
+  // mood is optional emoji string
+  final String? mood;
+}
+
+// Money transaction
+class MoneyTransaction {
+  final String id, category, note;
+  final double amount;
+  final String type; // 'income' | 'expense' | 'investment'
+  final DateTime date;
+}
+
+// Body metric
+class BodyMetric {
+  final String id;
+  final double weight;
+  final double? height;
+  final DateTime date;
+  final String? note;
+}
+
+// Reminder
+class Reminder {
+  final String id, title;
+  final DateTime dateTime;
+  bool isCompleted;
+  final String? recurrence; // null = one-time
+}</div>
+</div>
+
+<div id="pane-screens" class="pane">
+  <div class="section-h">Navigation structure</div>
+  <div class="card"><div class="card-b">Bottom nav bar (always visible, every page): Home · Habits · Journal · Notes · More (Tasks, Metrics, Motivation, Reminders, Settings). Floating AI button (circle, bottom-right) above the bottom nav bar on every page.</div></div>
+  <hr>
+  <div class="section-h">Home screen</div>
+  <div class="card"><div class="card-t">Widget cards (reorderable via drag)</div><div class="card-b">
+    1. Motivation card — shows pinned quote or daily quote. Tap → Motivation page.<br>
+    2. Reminders card — shows next 2 upcoming reminders. Tap → Reminders page.<br>
+    3. Tasks card — today's tasks with checkboxes (can check right here). Tap title → Tasks page.<br>
+    4. Notes card — recently edited note preview. Tap → Notes page.<br>
+    5. News card — top 3 headlines with source. Tap → opens article.
+  </div></div>
+  <div class="card"><div class="card-t">Reorder logic</div><div class="card-b">Wrap in <span class="pill">ReorderableListView</span>. On reorder, save new order array to Firestore <span class="pill">settings/preferences/homeWidgetOrder</span>. Load on home init.</div></div>
+  <hr>
+  <div class="section-h">Habits screen (your ShinobiLog — reused)</div>
+  <div class="card"><div class="card-b">List of habits for today filtered by shouldShowToday(). Checkbox cards + counter cards. "Add habit" FAB. Streak shown on card. "Analyze" button opens AI sheet pre-filled with last 30 days data.</div></div>
+  <hr>
+  <div class="section-h">Journal screen</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Entry list</div><div class="card-b">Calendar view at top (small month calendar). Tap a date → open or create that day's entry. Dates with entries are highlighted.</div></div>
+    <div class="card"><div class="card-t">Entry editor</div><div class="card-b">Title + long body text. Mood picker (emoji row). Below text: Money section — tap to expand, add transactions. AI button: "Help me write today's entry".</div></div>
+  </div>
+  <hr>
+  <div class="section-h">Notes screen</div>
+  <div class="card"><div class="card-b">Left panel (or top): folder list. Right/main: notes inside selected folder. Search bar at top searches across all notes. Long press a note → pin, delete, move to folder. Open note → full-screen editor (flutter_quill). AI button: "Summarize this note".</div></div>
+  <hr>
+  <div class="section-h">Motivation screen</div>
+  <div class="card"><div class="card-b">Pinned section at top (always visible). Below: today's random quote with author. "New quote" button. "Pin this" button. Prev 3 quotes row. Catalogue selector in top-right corner. "Add your own" FAB.</div></div>
+  <hr>
+  <div class="section-h">Tasks screen</div>
+  <div class="card"><div class="card-b">Today tab + All tasks tab. Same CheckboxTaskCard + CounterTaskCard from ShinobiLog. Add task FAB. Recurrence badge on each card (daily / weekly / monthly).</div></div>
+  <hr>
+  <div class="section-h">Metrics screen</div>
+  <div class="card"><div class="card-b">Line chart at top (weight over time, last 90 days). Add entry FAB → bottom sheet with weight + optional height + date. List of past entries below chart.</div></div>
+  <hr>
+  <div class="section-h">AI bottom sheet (shared, every page)</div>
+  <div class="card"><div class="card-b">Floating circular button (bottom-right, 56px, above nav bar). Tap → modal bottom sheet slides up. Chat-style UI: message history + text field + send. Each message sent to Claude API. Context injected based on which page user is on + permissions in settings.</div></div>
+</div>
+
+<div id="pane-ai" class="pane">
+  <div class="section-h">AI architecture</div>
+  <div class="card"><div class="card-t">What powers it</div><div class="card-b">Anthropic Claude API (<span class="pill">claude-haiku-3-5</span> for speed + cost, or <span class="pill">claude-sonnet-4-6</span> for quality). Called via <span class="pill">http</span> package directly from the app. Store API key in <span class="pill">--dart-define</span> environment variable, never hardcoded.</div></div>
+  <div class="section-h">Context injection system</div>
+  <div class="code">// ai_service.dart
+Future&lt;String&gt; ask(String userMessage, {
+  String? pageContext,    // which page the user is on
+  bool includeHabits = false,
+  bool includeJournal = false,
+  bool includeNotes = false,
+}) async {
+  String systemPrompt = '''You are a personal AI assistant
+  embedded in ShinobiLog, a life tracker app.
+  You help the user with their daily habits, notes, journal,
+  tasks, and general questions.
+  Today's date: ${DateTime.now().toIso8601String()}''';
+
+  if (pageContext != null) systemPrompt += '\nUser is on: $pageContext';
+
+  if (includeHabits) {
+    final habitSummary = await _buildHabitSummary();
+    systemPrompt += '\n\nUser habits (last 30 days):\n$habitSummary';
+  }
+  if (includeJournal) {
+    final journalSummary = await _buildJournalSummary();
+    systemPrompt += '\n\nRecent journal:\n$journalSummary';
+  }
+
+  final response = await http.post(
+    Uri.parse('https://api.anthropic.com/v1/messages'),
+    headers: {
+      'x-api-key': const String.fromEnvironment('ANTHROPIC_KEY'),
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: jsonEncode({
+      'model': 'claude-haiku-4-5-20251001',
+      'max_tokens': 1024,
+      'system': systemPrompt,
+      'messages': [{'role': 'user', 'content': userMessage}],
+    }),
+  );
+  final data = jsonDecode(response.body);
+  return data['content'][0]['text'];
+}</div>
+  <div class="section-h">Per-page AI prompts</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">Habits page</div><div class="card-b">"Analyze my habit consistency for the last 30 days and give me 3 actionable suggestions."</div></div>
+    <div class="card"><div class="card-t">Journal page</div><div class="card-b">"Help me write or expand today's journal entry. My day so far: [optional user note]"</div></div>
+    <div class="card"><div class="card-t">Notes page</div><div class="card-b">"Summarize this note in 3 bullet points." or "Expand this idea into a full paragraph."</div></div>
+    <div class="card"><div class="card-t">Money section</div><div class="card-b">"Analyze my spending this month and tell me where I'm overspending."</div></div>
+  </div>
+  <div class="section-h">API key security</div>
+  <div class="warn">Never put the API key directly in code or in Firestore. Use --dart-define at build time: <span class="pill">flutter run --dart-define=ANTHROPIC_KEY=sk-ant-...</span>. For production, consider routing through your own backend so the key is never in the app binary.</div>
+</div>
+
+<div id="pane-existing" class="pane">
+  <div class="section-h">What you've already built in ShinobiLog</div>
+  <div class="ok">These parts are DONE and slot directly into LifeOS with no or minimal changes.</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">✅ Firebase setup</div><div class="card-b">firebase_options.dart, Firebase.initializeApp() in main.dart, Firestore connection.</div></div>
+    <div class="card"><div class="card-t">✅ Google Auth</div><div class="card-b">AuthService with Google Sign-In, authStateChanges StreamBuilder routing.</div></div>
+    <div class="card"><div class="card-t">✅ Task model</div><div class="card-b">task_model.dart with fromFirestore/toFirestore — keep as-is.</div></div>
+    <div class="card"><div class="card-t">✅ TaskLog model</div><div class="card-b">task_log.dart with composite docId (taskId_date) — perfect, don't change.</div></div>
+    <div class="card"><div class="card-t">✅ TaskController</div><div class="card-b">GetX controller with Firestore listener, addTask(), incrementCount(), toggleDone().</div></div>
+    <div class="card"><div class="card-t">✅ shouldShowToday()</div><div class="card-b">The recurrence filter logic — daily/weekly/monthly. Already correct.</div></div>
+  </div>
+  <div class="section-h">What needs to be added / changed</div>
+  <div class="grid2">
+    <div class="card"><div class="card-t">🔄 Rename/restructure</div><div class="card-b">Wrap your existing screens inside the new bottom nav shell. Habits page becomes one tab, not the whole app.</div></div>
+    <div class="card"><div class="card-t">🔄 Add streak to TaskController</div><div class="card-b">Add a <span class="pill">getStreak(taskId)</span> method that counts consecutive days of completion.</div></div>
+    <div class="card"><div class="card-t">❌ Home screen</div><div class="card-b">New — the widget-based reorderable home screen doesn't exist yet. Build fresh.</div></div>
+    <div class="card"><div class="card-t">❌ Notes module</div><div class="card-b">Fully new. NoteModel, FolderModel, NoteController, notes screen, folder screen, editor.</div></div>
+    <div class="card"><div class="card-t">❌ Journal + money</div><div class="card-b">Fully new. JournalEntry, MoneyTransaction, JournalController, all screens.</div></div>
+    <div class="card"><div class="card-t">❌ Motivation system</div><div class="card-b">Fully new. QuoteService (quotable.io), pin system, catalogue selector.</div></div>
+    <div class="card"><div class="card-t">❌ Reminders</div><div class="card-b">Fully new. Reminder model, local notifications setup, reminders screen.</div></div>
+    <div class="card"><div class="card-t">❌ Body metrics</div><div class="card-b">Fully new but simple. BodyMetric model, metrics controller, screen + chart.</div></div>
+    <div class="card"><div class="card-t">❌ AI layer</div><div class="card-b">Fully new. AIService, AIController, floating AI button widget, bottom sheet UI.</div></div>
+    <div class="card"><div class="card-t">❌ News feed</div><div class="card-b">Fully new. NewsService (RSS), home news widget, topic settings.</div></div>
+  </div>
+</div>
+
+<div id="pane-order" class="pane">
+  <div class="section-h">Build order — phase by phase</div>
+  <div class="card"><div class="card-b">Your ShinobiLog is Phase 1 (mostly done). Each phase below adds a self-contained module. Never build two modules at once — finish one fully before starting the next.</div></div>
+
+  <div class="section-h" style="margin-top:16px">Phase 1 — Foundation (your ShinobiLog ✅ mostly done)</div>
+  <div class="step"><div class="num">1</div><div class="step-body"><div class="step-t">Firebase + Auth + task models</div>Already done. Just verify: firebase_options.dart exists, Google Sign-In works, tasks read/write to Firestore correctly.</div></div>
+  <div class="step"><div class="num">2</div><div class="step-body"><div class="step-t">Wrap in bottom nav shell</div>Create a <span class="pill">MainShell</span> widget with BottomNavigationBar. Move your current Home/Tasks screens into it as two tabs. Add placeholder screens for the other tabs.</div></div>
+  <div class="step"><div class="num">3</div><div class="step-body"><div class="step-t">Add floating AI button</div>Create <span class="pill">AiFloatingButton</span> widget — a 56px circular button. Add it as a Stack overlay inside MainShell above the bottom nav. Wire to an empty bottom sheet for now.</div></div>
+
+  <div class="section-h">Phase 2 — Home screen</div>
+  <div class="step"><div class="num">4</div><div class="step-body"><div class="step-t">Build reorderable widget cards</div>Create MotivationWidget, ReminderWidget, TaskWidget, NotesWidget, NewsWidget as simple placeholder cards. Put them in a <span class="pill">ReorderableListView</span>.</div></div>
+  <div class="step"><div class="num">5</div><div class="step-body"><div class="step-t">Save widget order to Firestore</div>On reorder callback, write new order array to Firestore. Load it on HomeController.onInit().</div></div>
+
+  <div class="section-h">Phase 3 — Motivation module</div>
+  <div class="step"><div class="num">6</div><div class="step-body"><div class="step-t">QuoteService</div>Implement quotable.io API call. Cache last quote in SharedPreferences so it works offline.</div></div>
+  <div class="step"><div class="num">7</div><div class="step-body"><div class="step-t">Pin system + Firestore</div>Build pin/unpin logic. Store pinned quotes in Firestore. Build MotivationScreen UI.</div></div>
+  <div class="step"><div class="num">8</div><div class="step-body"><div class="step-t">Wire home motivation widget</div>MotivationWidget on home now shows real data from QuoteController.</div></div>
+
+  <div class="section-h">Phase 4 — Reminders</div>
+  <div class="step"><div class="num">9</div><div class="step-body"><div class="step-t">NotificationService setup</div>Initialize flutter_local_notifications. Request permissions. Create scheduleReminder() and cancelReminder() methods.</div></div>
+  <div class="step"><div class="num">10</div><div class="step-body"><div class="step-t">ReminderController + screen</div>CRUD for reminders in Firestore. RemindersScreen with list + add bottom sheet. On app open, reschedule all pending reminders from Firestore.</div></div>
+
+  <div class="section-h">Phase 5 — Notes module</div>
+  <div class="step"><div class="num">11</div><div class="step-body"><div class="step-t">Folder + Note models</div>Build FolderModel, NoteModel. NoteController with Firestore CRUD.</div></div>
+  <div class="step"><div class="num">12</div><div class="step-body"><div class="step-t">Notes screen + editor</div>Folder list → notes list → note editor. Add flutter_quill for rich text.</div></div>
+
+  <div class="section-h">Phase 6 — Journal + money</div>
+  <div class="step"><div class="num">13</div><div class="step-body"><div class="step-t">JournalEntry + MoneyTransaction models</div>JournalController. One Firestore doc per day under <span class="pill">journal/yyyy-MM-dd</span>. Separate money collection.</div></div>
+  <div class="step"><div class="num">14</div><div class="step-body"><div class="step-t">Journal screen + entry editor</div>Calendar view, entry editor, mood picker, money section inside entry. Monthly money summary chart.</div></div>
+
+  <div class="section-h">Phase 7 — Body metrics</div>
+  <div class="step"><div class="num">15</div><div class="step-body"><div class="step-t">BodyMetric model + controller</div>Simple CRUD. MetricsScreen with fl_chart line chart.</div></div>
+
+  <div class="section-h">Phase 8 — News feed</div>
+  <div class="step"><div class="num">16</div><div class="step-body"><div class="step-t">NewsService</div>Fetch + parse Google News RSS. Cache headlines in memory. User picks topics in Settings.</div></div>
+  <div class="step"><div class="num">17</div><div class="step-body"><div class="step-t">Wire home news widget</div>NewsWidget on home shows real headlines. Tap → url_launcher.</div></div>
+
+  <div class="section-h">Phase 9 — AI layer (last)</div>
+  <div class="step"><div class="num">18</div><div class="step-body"><div class="step-t">AIService</div>Build the Claude API call with context injection system. Wire AI permissions to Settings.</div></div>
+  <div class="step"><div class="num">19</div><div class="step-body"><div class="step-t">AI bottom sheet UI</div>Chat-style UI inside bottom sheet. Conversation history. Per-page pre-filled prompts.</div></div>
+  <div class="step"><div class="num">20</div><div class="step-body"><div class="step-t">Wire AI into each module</div>Habits → analyze button. Notes → summarize button. Journal → help write button. Money → analyze spending.</div></div>
+
+  <div class="section-h">Phase 10 — Polish + deploy</div>
+  <div class="step"><div class="num">21</div><div class="step-body"><div class="step-t">Settings screen</div>AI permissions toggles, news topic picker, motivation catalogue selector, account info, sign out.</div></div>
+  <div class="step"><div class="num">22</div><div class="step-body"><div class="step-t">Firestore security rules</div>Lock all paths to authenticated user's own UID. Switch from test mode.</div></div>
+  <div class="step"><div class="num">23</div><div class="step-body"><div class="step-t">Firebase Hosting (web)</div>Run <span class="pill">flutter build web</span> then <span class="pill">firebase deploy</span>. Share the URL.</div></div>
+</div>
+
+</div>
+<script>
+function show(name, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('pane-'+name).classList.add('on');
+  btn.classList.add('on');
+}
+</script>

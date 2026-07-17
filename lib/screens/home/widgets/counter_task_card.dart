@@ -4,6 +4,7 @@ import '../../../core/app_colors.dart';
 import '../../../core/app_strings.dart';
 import '../../../data/controllers/task_controller.dart';
 import '../../../models/task_log.dart';
+import '../../shared/ai_bottom_sheet.dart';
 
 class CounterTaskCard extends StatelessWidget {
   final String taskId;
@@ -261,15 +262,43 @@ class CounterTaskCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: Colors.transparent,
+                                  builder: (_) => AiBottomSheet(
+                                    pageContext: 'Habit: $title',
+                                    prefillPrompt:
+                                        "Analyze my consistency for the habit '$title' over the last 30 days and give me 3 actionable suggestions to improve my streak.",
+                                  ),
+                                );
+                              },
+                              child: const Icon(
+                                Icons.auto_awesome,
+                                color: Colors.purpleAccent,
+                                size: 14,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(

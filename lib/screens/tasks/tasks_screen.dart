@@ -124,11 +124,11 @@ class _TasksScreenState extends State<TasksScreen>
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'tasks_fab',
         onPressed: () => Get.to(() => const AddTaskScreen(defaultShowOnHome: false)),
         backgroundColor: _accentColor,
         child: const Icon(Icons.add, color: Colors.white),
       ),
-      bottomNavigationBar: const BottomBar(),
     );
   }
 

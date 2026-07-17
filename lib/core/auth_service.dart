@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import 'app_colors.dart';
-import '../screens/home/home_screen.dart';
+import '../screens/main_shell.dart';
 import '../screens/auth/login_screen.dart';
 
 class AuthService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
-  static final GoogleSignIn _googleSignIn = GoogleSignIn();
+  static final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: kIsWeb
+        ? '1019280342237-ecd9cm1ucjib8p0re5ncnqpu19ssekgi.apps.googleusercontent.com'
+        : null,
+  );
 
   /// Reactive flag for local guest mode when auth fails or offline
   static final RxBool isLocalGuest = false.obs;
@@ -51,7 +56,7 @@ class AuthService {
       }
 
       isLocalGuest.value = false;
-      Get.offAll(() => const HomeScreen());
+      Get.offAll(() => const MainShell());
     } catch (e) {
       Get.snackbar(
         'Sign-In Failed',

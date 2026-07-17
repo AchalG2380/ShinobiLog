@@ -157,7 +157,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: const BottomBar(),
     );
   }
 

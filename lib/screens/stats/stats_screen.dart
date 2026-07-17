@@ -5,6 +5,7 @@ import '../../core/app_strings.dart';
 import '../../data/controllers/task_controller.dart';
 import '../../models/task_model.dart';
 import '../widgets/app_widgets.dart';
+import '../shared/ai_bottom_sheet.dart';
 import 'widgets/task_bar_chart.dart';
 import 'widgets/stats_widgets.dart';
 
@@ -78,6 +79,73 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
 
               const SizedBox(height: 20),
+
+              // ── AI Insights Button ────────────────────────
+              GestureDetector(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => const AiBottomSheet(
+                      pageContext: 'Stats & Habits Analysis',
+                      prefillPrompt:
+                          'Analyze my habit consistency for the last 30 days and give me 3 actionable suggestions.',
+                    ),
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color.fromRGBO(93, 19, 153, 1),
+                        Color.fromRGBO(156, 93, 227, 1),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white12),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color.fromRGBO(156, 93, 227, 0.15),
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.auto_awesome, color: Colors.white, size: 24),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Generate AI Performance Report',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Let AI analyze your habit consistency & streaks',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 14),
+                    ],
+                  ),
+                ),
+              ),
 
               // ── Insights & Records Section ────────────────────────
               const Text(
@@ -195,7 +263,6 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: const BottomBar(),
     );
   }
 

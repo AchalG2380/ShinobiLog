@@ -56,8 +56,12 @@ class TaskController extends GetxController {
             map[log.taskId] = log;
           }
           todayLogs.assignAll(map);
+        }, onError: (error) {
+          debugPrint('Logs listen error: $error');
+          // Don't crash — just keep todayLogs empty
         });
   }
+
 
   // ─── Real-time task listener ────────────────────────────────────────────────
 
