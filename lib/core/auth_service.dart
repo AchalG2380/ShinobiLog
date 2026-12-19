@@ -4,8 +4,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
 import 'app_colors.dart';
-import '../screens/main_shell.dart';
-import '../screens/auth/login_screen.dart';
 
 class AuthService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -28,6 +26,7 @@ class AuthService {
   static Future<void> continueAsGuest() async {
     try {
       await _auth.signInAnonymously();
+      isLocalGuest.value = false;
     } catch (e) {
       // Fallback to local guest mode if Anonymous Auth is disabled or offline
       isLocalGuest.value = true;
@@ -50,13 +49,23 @@ class AuthService {
 
       final user = _auth.currentUser;
       if (user != null && user.isAnonymous) {
-        await user.linkWithCredential(credential);
+        try {
+          await user.linkWithCredential(credential);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'credential-already-in-use') {
+            await _auth.signInWithCredential(credential);
+          } else {
+            rethrow;
+          }
+        }
       } else {
         await _auth.signInWithCredential(credential);
       }
 
       isLocalGuest.value = false;
-      Get.offAll(() => const MainShell());
+      // Let AppRouter react to authStateChanges() / isLocalGuest and reset
+      // controllers safely — just pop any pushed sub-screens back to root.
+      Get.until((route) => route.isFirst);
     } catch (e) {
       Get.snackbar(
         'Sign-In Failed',
@@ -70,9 +79,15 @@ class AuthService {
 
   /// Sign out from Firebase + Google
   static Future<void> signOut() async {
-    isLocalGuest.value = false;
-    await _googleSignIn.signOut();
-    await _auth.signOut();
-    Get.offAll(() => const LoginScreen());
+    try {
+      await _googleSignIn.signOut();
+      await _auth.signOut();
+    } catch (e) {
+      debugPrint('AuthService signOut error: $e');
+    } finally {
+      isLocalGuest.value = false;
+      // AppRouter handles transitioning to LoginScreen and deleting controllers.
+      Get.until((route) => route.isFirst);
+    }
   }
 }

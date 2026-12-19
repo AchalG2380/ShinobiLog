@@ -13,7 +13,12 @@ class TaskLog {
     this.done = false,
   });
 
-  /// Unique Firestore doc ID — guarantees one log per task per day
+  /// Canonical zero-padded calendar date key (`yyyy-MM-dd`) for comparisons.
+  static String dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Unique Firestore doc ID — kept in legacy `y-M-d` format to remain
+  /// backward-compatible with existing stored logs.
   String get docId =>
       '${taskId}_${date.year}-${date.month}-${date.day}';
 

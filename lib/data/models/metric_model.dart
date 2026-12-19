@@ -16,7 +16,7 @@ class BodyMetric {
   });
 
   factory BodyMetric.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return BodyMetric(
       id: doc.id,
       weight: (d['weight'] as num?)?.toDouble() ?? 0,

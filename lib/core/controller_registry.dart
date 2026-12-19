@@ -8,6 +8,7 @@ import '../data/controllers/journal_controller.dart';
 import '../data/controllers/metric_controller.dart';
 import '../data/controllers/news_controller.dart';
 import '../data/controllers/ai_controller.dart';
+import '../data/controllers/tracker_controller.dart';
 
 /// Registers all GetX controllers for the logged-in (or guest) session.
 /// Called from AppRouter in main.dart and from MainShell.initState() as a safety guard.
@@ -21,6 +22,7 @@ void registerAllControllers() {
   if (!Get.isRegistered<MetricController>()) Get.put(MetricController());
   if (!Get.isRegistered<NewsController>()) Get.put(NewsController());
   if (!Get.isRegistered<AiController>()) Get.put(AiController());
+  if (!Get.isRegistered<TrackerController>()) Get.put(TrackerController());
 }
 
 /// Deletes all GetX controllers on sign-out to force re-initialisation on next login.
@@ -34,4 +36,5 @@ void deleteAllControllers() {
   if (Get.isRegistered<MetricController>()) Get.delete<MetricController>(force: true);
   if (Get.isRegistered<NewsController>()) Get.delete<NewsController>(force: true);
   if (Get.isRegistered<AiController>()) Get.delete<AiController>(force: true);
+  if (Get.isRegistered<TrackerController>()) Get.delete<TrackerController>(force: true);
 }

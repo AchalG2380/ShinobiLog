@@ -24,7 +24,7 @@ class JournalEntry {
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   factory JournalEntry.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return JournalEntry(
       id: doc.id,
       title: d['title'] ?? '',
@@ -79,7 +79,7 @@ class MoneyTransaction {
   });
 
   factory MoneyTransaction.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return MoneyTransaction(
       id: doc.id,
       amount: (d['amount'] as num?)?.toDouble() ?? 0,

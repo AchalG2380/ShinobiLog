@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../core/ai_service.dart';
 import '../../core/app_colors.dart';
 import '../../core/auth_service.dart';
 import '../../data/controllers/ai_controller.dart';
@@ -174,6 +175,51 @@ class SettingsScreen extends StatelessWidget {
                           value: aiCtrl.aiCanReadNotes.value,
                           onChanged: (v) => aiCtrl.setPermission('notes', v),
                         )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.table_chart_outlined,
+                          title: 'Allow AI to read trackers',
+                          subtitle: 'Provides custom tracker logs as AI context',
+                          value: aiCtrl.aiCanReadTrackers.value,
+                          onChanged: (v) => aiCtrl.setPermission('trackers', v),
+                        )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
+                    Obx(() {
+                      final active = aiCtrl.configured.value;
+                      final sourceText = AiService.hasProxy
+                          ? 'Managed via server proxy'
+                          : AiService.hasBuildKey
+                              ? 'Configured at build time'
+                              : AiService.hasSavedKey
+                                  ? 'Saved on this device'
+                                  : 'Tap to add your Gemini API key';
+                      return ListTile(
+                        leading: Icon(
+                          Icons.vpn_key_outlined,
+                          color: active ? Colors.greenAccent : Colors.orangeAccent,
+                        ),
+                        title: const Text(
+                          'Gemini API Key',
+                          style: TextStyle(color: Colors.white, fontSize: 14),
+                        ),
+                        subtitle: Text(
+                          sourceText,
+                          style: const TextStyle(color: Colors.white54, fontSize: 12),
+                        ),
+                        trailing: (AiService.hasProxy || AiService.hasBuildKey)
+                            ? const Icon(Icons.verified_outlined, color: Colors.greenAccent, size: 18)
+                            : const Icon(Icons.chevron_right, color: Colors.white38),
+                        onTap: (AiService.hasProxy || AiService.hasBuildKey)
+                            ? null
+                            : () => _showApiKeyDialog(context, aiCtrl),
+                      );
+                    }),
                   ],
                 ),
               ),
@@ -222,6 +268,7 @@ class SettingsScreen extends StatelessWidget {
                                     colorText: Colors.white,
                                     snackPosition: SnackPosition.BOTTOM,
                                   );
+                                  return;
                                 }
                               }
                               newsCtrl.saveTopics(current);
@@ -243,6 +290,36 @@ class SettingsScreen extends StatelessWidget {
                         }).toList(),
                       );
                     }),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'News Region',
+                          style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                        ),
+                        Obx(() => DropdownButton<String>(
+                              value: newsCtrl.selectedRegion.value,
+                              dropdownColor: AppColors.card,
+                              underline: const SizedBox.shrink(),
+                              style: const TextStyle(color: Colors.white, fontSize: 13),
+                              items: NewsController.availableRegions.entries
+                                  .map(
+                                    (e) => DropdownMenuItem(
+                                      value: e.key,
+                                      child: Text(e.value['label']!),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (code) {
+                                if (code != null) newsCtrl.saveRegion(code);
+                              },
+                            )),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -304,6 +381,65 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _showApiKeyDialog(BuildContext context, AiController aiCtrl) {
+    final keyCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Gemini API Key', style: TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Stored locally on this device only. Leave empty and save to clear.',
+              style: TextStyle(color: Colors.white54, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: keyCtrl,
+              obscureText: true,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'AIzaSy...',
+                hintStyle: const TextStyle(color: Colors.white24),
+                filled: true,
+                fillColor: AppColors.background,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (AiService.hasSavedKey)
+            TextButton(
+              onPressed: () async {
+                await aiCtrl.clearApiKey();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Clear', style: TextStyle(color: Colors.redAccent)),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          TextButton(
+            onPressed: () async {
+              await aiCtrl.saveApiKey(keyCtrl.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save', style: TextStyle(color: AppColors.primaryPurple)),
+          ),
+        ],
+      ),
+    ).whenComplete(keyCtrl.dispose);
   }
 
   Widget _buildSectionTitle(String title) {

@@ -3,9 +3,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'core/ai_service.dart';
 import 'core/auth_service.dart';
 import 'core/notification_service.dart';
 import 'core/controller_registry.dart';
+import 'core/user_session.dart';
 import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
 import 'core/app_colors.dart';
@@ -22,6 +24,12 @@ void main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
+
+  // Initialize per-device session ID (for offline guest fallback)
+  await UserSession.initialize();
+
+  // Load optional on-device Gemini API key
+  await AiService.loadSavedKey();
 
   // Initialize push notification service
   await NotificationService.initialize();
@@ -49,17 +57,43 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Routes to Splash → then Login or Home based on Firebase auth state
-class AppRouter extends StatelessWidget {
+/// Routes to Splash → then Login or Home based on Firebase auth state.
+/// Automatically re-registers controllers whenever the active UID changes so
+/// no controller ever remains bound to a stale Firestore path.
+class AppRouter extends StatefulWidget {
   const AppRouter({super.key});
+
+  @override
+  State<AppRouter> createState() => _AppRouterState();
+}
+
+class _AppRouterState extends State<AppRouter> {
+  String? _activeUid;
+
+  void _ensureControllersForUid(String uid) {
+    if (_activeUid != uid) {
+      if (_activeUid != null) {
+        deleteAllControllers();
+      }
+      _activeUid = uid;
+    }
+    registerAllControllers();
+  }
+
+  void _clearControllers() {
+    if (_activeUid != null) {
+      deleteAllControllers();
+      _activeUid = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      // If local guest mode is active, navigate to MainShell
+      // If local guest mode is active, bind controllers to the per-device guest ID
       if (AuthService.isLocalGuest.value) {
-        registerAllControllers();
-        return const MainShell();
+        _ensureControllersForUid(UserSession.uid);
+        return MainShell(key: ValueKey(_activeUid));
       }
 
       return StreamBuilder<User?>(
@@ -70,12 +104,12 @@ class AppRouter extends StatelessWidget {
           }
 
           if (snapshot.hasData && snapshot.data != null) {
-            registerAllControllers();
-            return const MainShell();
+            _ensureControllersForUid(snapshot.data!.uid);
+            return MainShell(key: ValueKey(_activeUid));
           }
 
           // Signed out — clean up all controllers
-          deleteAllControllers();
+          _clearControllers();
           return const LoginScreen();
         },
       );

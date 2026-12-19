@@ -1,29 +1,29 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
-import '../../core/auth_service.dart';
+import '../../core/user_session.dart';
 import '../models/journal_model.dart';
 
 class JournalController extends GetxController {
   final _db = FirebaseFirestore.instance;
-  final _auth = FirebaseAuth.instance;
   final _uuid = const Uuid();
 
   RxList<JournalEntry> entries = <JournalEntry>[].obs;
   RxList<MoneyTransaction> transactions = <MoneyTransaction>[].obs;
   RxBool loading = true.obs;
 
-  String get uid {
-    if (AuthService.isLocalGuest.value) return 'guest_user';
-    return _auth.currentUser?.uid ?? 'guest_user';
-  }
+  StreamSubscription? _entriesSub;
+  StreamSubscription? _txSub;
+
+  late final String _uid;
+  String get uid => _uid;
 
   CollectionReference get _journalRef =>
-      _db.collection('users').doc(uid).collection('journal');
+      _db.collection('users').doc(_uid).collection('journal');
   CollectionReference get _moneyRef =>
-      _db.collection('users').doc(uid).collection('money');
+      _db.collection('users').doc(_uid).collection('money');
 
   Set<String> get entryDateKeys =>
       entries.map((e) => JournalEntry.docIdFor(e.date)).toSet();
@@ -31,12 +31,21 @@ class JournalController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _uid = UserSession.uid;
     _listenToEntries();
     _listenToTransactions();
   }
 
+  @override
+  void onClose() {
+    _entriesSub?.cancel();
+    _txSub?.cancel();
+    super.onClose();
+  }
+
   void _listenToEntries() {
-    _journalRef.orderBy('date', descending: true).snapshots().listen((snap) {
+    _entriesSub?.cancel();
+    _entriesSub = _journalRef.orderBy('date', descending: true).snapshots().listen((snap) {
       entries.assignAll(snap.docs.map((d) => JournalEntry.fromFirestore(d)));
       loading.value = false;
     }, onError: (e) {
@@ -46,7 +55,8 @@ class JournalController extends GetxController {
   }
 
   void _listenToTransactions() {
-    _moneyRef.orderBy('date', descending: true).snapshots().listen((snap) {
+    _txSub?.cancel();
+    _txSub = _moneyRef.orderBy('date', descending: true).snapshots().listen((snap) {
       transactions.assignAll(
         snap.docs.map((d) => MoneyTransaction.fromFirestore(d)),
       );
@@ -78,12 +88,20 @@ class JournalController extends GetxController {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     );
-    await _journalRef.doc(docId).set(entry.toFirestore());
+    try {
+      await _journalRef.doc(docId).set(entry.toFirestore());
+    } catch (e) {
+      UserSession.reportError('save journal entry', e);
+    }
     return entry;
   }
 
   Future<void> deleteEntry(String docId) async {
-    await _journalRef.doc(docId).delete();
+    try {
+      await _journalRef.doc(docId).delete();
+    } catch (e) {
+      UserSession.reportError('delete journal entry', e);
+    }
   }
 
   // ── Money CRUD ────────────────────────────────────────────────────────────
@@ -117,11 +135,19 @@ class JournalController extends GetxController {
       note: note,
       date: date,
     );
-    await _moneyRef.doc(id).set(tx.toFirestore());
+    try {
+      await _moneyRef.doc(id).set(tx.toFirestore());
+    } catch (e) {
+      UserSession.reportError('add transaction', e);
+    }
   }
 
   Future<void> deleteTransaction(String txId) async {
-    await _moneyRef.doc(txId).delete();
+    try {
+      await _moneyRef.doc(txId).delete();
+    } catch (e) {
+      UserSession.reportError('delete transaction', e);
+    }
   }
 
   /// Monthly summary: total income, expense, investment

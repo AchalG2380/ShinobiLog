@@ -6,14 +6,20 @@ import '../../data/controllers/quote_controller.dart';
 import '../../data/controllers/reminder_controller.dart';
 import '../../data/controllers/task_controller.dart';
 import '../../data/controllers/news_controller.dart';
+import '../../data/controllers/note_controller.dart';
 import '../../data/models/reminder_model.dart';
 import '../../data/models/news_item.dart';
+import '../../data/controllers/tracker_controller.dart';
+import '../../data/models/tracker_model.dart';
+import '../../data/models/tracker_row_model.dart';
 import '../widgets/app_widgets.dart';
 import '../habits/habits_screen.dart';
 import '../motivation/motivation_screen.dart';
+import '../notes/note_editor.dart';
 import '../notes/notes_screen.dart';
 import '../reminders/reminders_screen.dart';
 import '../settings/settings_screen.dart';
+import '../trackers/trackers_list_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -40,18 +46,29 @@ class HomeScreen extends StatelessWidget {
                 child: CustomScreenHeader(title: 'ShinobiLog'),
               ),
               Expanded(
-                child: ReorderableListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  onReorder: (oldIndex, newIndex) {
-                    final newOrder = List<String>.from(homeCtrl.widgetOrder);
-                    if (newIndex > oldIndex) newIndex -= 1;
-                    final item = newOrder.removeAt(oldIndex);
-                    newOrder.insert(newIndex, item);
-                    homeCtrl.saveOrder(newOrder);
+                child: RefreshIndicator(
+                  color: AppColors.primaryPurple,
+                  backgroundColor: AppColors.card,
+                  onRefresh: () async {
+                    await Future.wait([
+                      Get.find<NewsController>().refresh(force: true),
+                      Get.find<QuoteController>().fetchNewQuote(),
+                    ]);
                   },
-                  children: homeCtrl.widgetOrder
-                      .map((key) => _buildDashboardWidget(key))
-                      .toList(),
+                  child: ReorderableListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    onReorder: (oldIndex, newIndex) {
+                      final newOrder = List<String>.from(homeCtrl.widgetOrder);
+                      if (newIndex > oldIndex) newIndex -= 1;
+                      final item = newOrder.removeAt(oldIndex);
+                      newOrder.insert(newIndex, item);
+                      homeCtrl.saveOrder(newOrder);
+                    },
+                    children: homeCtrl.widgetOrder
+                        .map((key) => _buildDashboardWidget(key))
+                        .toList(),
+                  ),
                 ),
               ),
             ],
@@ -73,6 +90,8 @@ class HomeScreen extends StatelessWidget {
         return _NotesWidget(key: ValueKey(key));
       case 'news':
         return _NewsWidget(key: ValueKey(key));
+      case 'trackers':
+        return _TrackersWidget(key: ValueKey(key));
       default:
         return SizedBox(key: ValueKey(key));
     }
@@ -251,7 +270,7 @@ class _TasksWidget extends StatelessWidget {
         title: "Today's Focus",
         icon: Icons.checklist_rounded,
         iconColor: Colors.greenAccent,
-        onTap: () => Get.toNamed('/habits') ?? Get.to(() => const HabitsScreen()),
+        onTap: () => Get.to(() => const HabitsScreen()),
         child: today.isEmpty
             ? const Text(
                 'No tasks scheduled for today.',
@@ -299,16 +318,92 @@ class _NotesWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _DashboardCard(
-      title: 'Recent Notes',
-      icon: Icons.note_alt_outlined,
-      iconColor: Colors.blueAccent,
-      onTap: () => Get.to(() => const NotesScreen()),
-      child: const Text(
-        'Tap to browse and create notes in your folders.',
-        style: TextStyle(color: Colors.white54, fontSize: 13),
-      ),
-    );
+    final ctrl = Get.find<NoteController>();
+    return Obx(() {
+      final recent = List.of(ctrl.notes)
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      final shown = recent.take(3).toList();
+
+      return _DashboardCard(
+        title: 'Recent Notes',
+        icon: Icons.note_alt_outlined,
+        iconColor: Colors.blueAccent,
+        onTap: () => Get.to(() => const NotesScreen()),
+        child: shown.isEmpty
+            ? const Text(
+                'No notes yet. Tap to start writing in your folders.',
+                style: TextStyle(color: Colors.white54, fontSize: 13),
+              )
+            : Column(
+                children: shown.map((note) {
+                  final folder = ctrl.folders
+                      .firstWhereOrNull((f) => f.id == note.folderId);
+                  final folderColor =
+                      folder != null ? Color(folder.colorValue) : null;
+                  final badgeTextColor = folderColor != null
+                      ? (ThemeData.estimateBrightnessForColor(folderColor) ==
+                              Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF14122B))
+                      : Colors.white;
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () =>
+                        Get.to(() => NoteEditor(note: note, controller: ctrl)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: folderColor ?? Colors.white24,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              note.title.isEmpty ? 'Untitled' : note.title,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (folder != null && folderColor != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: folderColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                folder.name,
+                                style: TextStyle(
+                                  color: badgeTextColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+      );
+    });
   }
 }
 
@@ -380,5 +475,67 @@ class _NewsHeadline extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _TrackersWidget extends StatelessWidget {
+  const _TrackersWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = Get.find<TrackerController>();
+    return Obx(() {
+      final items = ctrl.dueRevisions.take(3).toList();
+      return _DashboardCard(
+        title: 'Spaced Revisions',
+        icon: Icons.loop_rounded,
+        iconColor: Colors.orangeAccent,
+        onTap: () => Get.to(() => const TrackersListScreen()),
+        child: items.isEmpty
+            ? const Text(
+                'No pending spaced revisions today. Great job!',
+                style: TextStyle(color: Colors.white54, fontSize: 13),
+              )
+            : Column(
+                children: items.map((item) {
+                  final tracker = item['tracker'] as TrackerModel;
+                  final row = item['row'] as TrackerRow;
+                  final dueDays = item['dueDays'] as List<int>;
+                  final firstDue = dueDays.first;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8.0),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.alarm_on, color: Colors.orangeAccent, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${row.topic} (Day $firstDue)',
+                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.check_circle_outline, color: Colors.lightGreenAccent, size: 18),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () {
+                            ctrl.toggleRevisionCheckpoint(
+                              trackerId: tracker.id,
+                              row: row,
+                              dayIndex: firstDue,
+                              done: true,
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+      );
+    });
   }
 }

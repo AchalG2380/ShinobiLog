@@ -1,26 +1,25 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
-import '../../core/auth_service.dart';
+import '../../core/user_session.dart';
 import '../models/metric_model.dart';
 
 class MetricController extends GetxController {
   final _db = FirebaseFirestore.instance;
-  final _auth = FirebaseAuth.instance;
   final _uuid = const Uuid();
 
   RxList<BodyMetric> metrics = <BodyMetric>[].obs;
   RxBool loading = true.obs;
 
-  String get uid {
-    if (AuthService.isLocalGuest.value) return 'guest_user';
-    return _auth.currentUser?.uid ?? 'guest_user';
-  }
+  StreamSubscription? _metricsSub;
+
+  late final String _uid;
+  String get uid => _uid;
 
   CollectionReference get _metricsRef =>
-      _db.collection('users').doc(uid).collection('metrics');
+      _db.collection('users').doc(_uid).collection('metrics');
 
   /// Last 90 days sorted ascending for chart
   List<BodyMetric> get chartMetrics {
@@ -37,11 +36,19 @@ class MetricController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _uid = UserSession.uid;
     _listenToMetrics();
   }
 
+  @override
+  void onClose() {
+    _metricsSub?.cancel();
+    super.onClose();
+  }
+
   void _listenToMetrics() {
-    _metricsRef.orderBy('date', descending: true).snapshots().listen((snap) {
+    _metricsSub?.cancel();
+    _metricsSub = _metricsRef.orderBy('date', descending: true).snapshots().listen((snap) {
       metrics.assignAll(snap.docs.map((d) => BodyMetric.fromFirestore(d)));
       loading.value = false;
     }, onError: (e) {
@@ -64,10 +71,18 @@ class MetricController extends GetxController {
       date: date ?? DateTime.now(),
       note: note,
     );
-    await _metricsRef.doc(id).set(metric.toFirestore());
+    try {
+      await _metricsRef.doc(id).set(metric.toFirestore());
+    } catch (e) {
+      UserSession.reportError('save body metric', e);
+    }
   }
 
   Future<void> deleteMetric(String metricId) async {
-    await _metricsRef.doc(metricId).delete();
+    try {
+      await _metricsRef.doc(metricId).delete();
+    } catch (e) {
+      UserSession.reportError('delete body metric', e);
+    }
   }
 }

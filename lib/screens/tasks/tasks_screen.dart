@@ -16,7 +16,7 @@ class TasksScreen extends StatefulWidget {
 class _TasksScreenState extends State<TasksScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final List<String> _recurrences = ['all', 'daily', 'weekly', 'monthly'];
+  final List<String> _recurrences = ['all', 'once', 'daily', 'weekly', 'monthly'];
 
   static const Color _bgColor = Color.fromRGBO(10, 9, 67, 1);
   static const Color _accentColor = Color.fromRGBO(93, 19, 153, 1);
@@ -43,13 +43,18 @@ class _TasksScreenState extends State<TasksScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CustomScreenHeader(title: 'My Tasks'),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14),
+              child: CustomScreenHeader(title: 'My Tasks'),
+            ),
 
             // ── Tab bar ───────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: TabBar(
                 controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 indicatorColor: _accentColor,
                 indicatorWeight: 3,
                 labelColor: Colors.white,
@@ -142,9 +147,9 @@ class _TasksScreenState extends State<TasksScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color.fromRGBO(37, 32, 91, 1),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete habit?',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          task.isTask ? 'Delete task?' : 'Delete habit?',
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
           'Are you sure you want to delete "${task.title}"? All logs will also be removed.',
@@ -666,13 +671,13 @@ class _EmptyTab extends StatelessWidget {
           const Icon(Icons.inbox_outlined, color: Colors.white24, size: 56),
           const SizedBox(height: 12),
           Text(
-            recurrence == 'all' ? 'No habits yet' : 'No $recurrence habits',
+            recurrence == 'all' ? 'No tasks or habits yet' : 'No $recurrence items',
             style: const TextStyle(color: Colors.white, fontSize: 16),
           ),
           const SizedBox(height: 6),
-          Text(
-            'Tap + to add your first habit',
-            style: const TextStyle(color: Colors.white38, fontSize: 13),
+          const Text(
+            'Tap + to add your first task or habit',
+            style: TextStyle(color: Colors.white38, fontSize: 13),
           ),
         ],
       ),

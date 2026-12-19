@@ -10,6 +10,8 @@ import '../reminders/reminders_screen.dart';
 import '../metrics/metrics_screen.dart';
 import '../stats/stats_screen.dart';
 
+import '../trackers/trackers_list_screen.dart';
+
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
@@ -34,6 +36,13 @@ class MoreScreen extends StatelessWidget {
                 crossAxisSpacing: 16,
                 childAspectRatio: 1.1,
                 children: [
+                  _buildMenuCard(
+                    icon: Icons.table_chart_outlined,
+                    title: 'Trackers',
+                    subtitle: 'Study log & schedules',
+                    iconColor: Colors.lightGreenAccent,
+                    onTap: () => Get.to(() => const TrackersListScreen()),
+                  ),
                   _buildMenuCard(
                     icon: Icons.checklist_rounded,
                     title: 'Tasks',

@@ -1,0 +1,268 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.w{padding:1rem 0;color:var(--text-primary);font-family:var(--font-sans)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.5rem}
+.tab{padding:6px 14px;border-radius:20px;border:0.5px solid var(--border);background:var(--surface-1);color:var(--text-secondary);font-size:13px;cursor:pointer}
+.tab.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--surface-1);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px}
+.ct{font-size:14px;font-weight:500;margin-bottom:6px}
+.cb{font-size:13px;color:var(--text-secondary);line-height:1.65}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.code{background:var(--surface-0);border:0.5px solid var(--border);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:12px;line-height:1.7;margin:8px 0;overflow-x:auto;white-space:pre;color:var(--text-primary)}
+.ok{background:var(--bg-success);border:0.5px solid var(--border-success);border-radius:8px;padding:.75rem 1rem;font-size:13px;color:var(--text-success);margin-bottom:10px;line-height:1.5}
+.warn{background:var(--bg-warning);border:0.5px solid var(--border-warning);border-radius:8px;padding:.75rem 1rem;font-size:13px;color:var(--text-warning);margin-bottom:10px;line-height:1.5}
+.info{background:var(--bg-accent);border:0.5px solid var(--border-accent);border-radius:8px;padding:.75rem 1rem;font-size:13px;color:var(--text-accent);margin-bottom:10px;line-height:1.5}
+.sh{font-size:15px;font-weight:500;margin:18px 0 10px}
+.sh:first-child{margin-top:0}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:10px;margin:2px}
+.b-g{background:#EAF3DE;color:#27500A}.b-t{background:#E1F5EE;color:#085041}
+.b-a{background:#FAEEDA;color:#633806}.b-p{background:#EEEDFE;color:#3C3489}
+.b-c{background:#FAECE7;color:#712B13}
+.step{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.num{width:22px;height:22px;border-radius:50%;background:var(--bg-accent);color:var(--text-accent);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.sb{font-size:13px;color:var(--text-secondary);line-height:1.6;flex:1}
+.st{font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:2px}
+hr{border:none;border-top:0.5px solid var(--border);margin:14px 0}
+.pill{display:inline-block;background:var(--surface-0);border:0.5px solid var(--border);border-radius:4px;font-family:var(--font-mono);font-size:11px;padding:1px 5px;color:var(--text-secondary)}
+@media(prefers-color-scheme:dark){
+  .b-g{background:#27500A;color:#C0DD97}.b-t{background:#085041;color:#9FE1CB}
+  .b-a{background:#633806;color:#FAC775}.b-p{background:#3C3489;color:#CECBF6}
+  .b-c{background:#712B13;color:#F5C4B3}
+}
+</style>
+<div class="w">
+<div class="tabs">
+  <button class="tab on" onclick="show('verdict',this)">Verdict</button>
+  <button class="tab" onclick="show('excel',this)">Your Excel</button>
+  <button class="tab" onclick="show('concept',this)">The concept</button>
+  <button class="tab" onclick="show('models',this)">Data models</button>
+  <button class="tab" onclick="show('ui',this)">UI design</button>
+  <button class="tab" onclick="show('fit',this)">Fits in app how?</button>
+  <button class="tab" onclick="show('build',this)">How to build</button>
+</div>
+
+<div id="pane-verdict" class="pane on">
+  <div class="ok">Yes — this is a great idea. It fits perfectly in the app and adds real value that no basic task list can match. The Excel you built is smart and the app version will be much more powerful.</div>
+  <div class="sh">What your Excel does that a normal task list can't</div>
+  <div class="g2">
+    <div class="card"><div class="ct">Structured tracking</div><div class="cb">Not just "done / not done" — it tracks what you studied, how many problems you did, time spent, and notes. That's 5 data points per day per subject.</div></div>
+    <div class="card"><div class="ct">Spaced repetition</div><div class="cb">The Revision Schedule auto-calculates Day 3 / Day 7 / Day 21 review dates. This is scientifically proven to improve retention.</div></div>
+    <div class="card"><div class="ct">Mistake logging</div><div class="cb">A dedicated place to log every wrong answer with what went wrong, why, and the correct approach. This becomes exam prep material.</div></div>
+    <div class="card"><div class="ct">Multi-dimension habits</div><div class="cb">English Habit tracks 5 things daily — article read, words added, speaking, writing, listening. Each column is its own metric.</div></div>
+  </div>
+  <div class="sh">The big idea in one sentence</div>
+  <div class="card"><div class="cb">Let users create custom <strong style="font-weight:500">tracker templates</strong> — like your Excel sheets — as structured tables with custom columns, auto-calculations, and charts. Think of it as "Notion databases, but simpler and inside your life app."</div></div>
+  <div class="sh">Is it worth building?</div>
+  <div class="g3">
+    <div class="card"><div class="ct">For students</div><div class="cb">Exam prep, syllabus tracking, mistake logs — exactly like your NIMCET sheet.</div></div>
+    <div class="card"><div class="ct">For professionals</div><div class="cb">Skill learning, reading logs, project milestones.</div></div>
+    <div class="card"><div class="ct">For fitness</div><div class="cb">Workout logs, PRs, nutrition — much richer than just a checkbox.</div></div>
+  </div>
+</div>
+
+<div id="pane-excel" class="pane">
+  <div class="sh">Sheet 1 — Weekly tracker</div>
+  <div class="card"><div class="ct">What it tracks per day</div><div class="cb">Topic studied · New concept learned (Y/N) · Practice problems done (number) · Mistake Notebook updated (Y/N) · Revision done (topic + day#) · Time spent (mins) · Notes. Weekly totals auto-sum at bottom.</div></div>
+  <div class="card"><div class="ct">App equivalent</div><div class="cb">A custom tracker with 7 columns. Each row = one day. Number columns (problems, time) auto-sum. Y/N columns become toggles. Notes becomes a text field. Weekly total row is computed automatically.</div></div>
+  <hr>
+  <div class="sh">Sheet 2 — Mistake notebook</div>
+  <div class="card"><div class="ct">What it tracks per mistake</div><div class="cb">Date · Topic/Chapter · What I did wrong · Why it's wrong · Correct approach · Reviewed again (Y/N). Free-form rows — user adds one per mistake.</div></div>
+  <div class="card"><div class="ct">App equivalent</div><div class="cb">A log-style tracker. User taps "Add entry", fills the 6 fields, saves. Can filter by topic, search by keyword. AI can summarize all mistakes before an exam.</div></div>
+  <hr>
+  <div class="sh">Sheet 3 — Revision schedule</div>
+  <div class="card"><div class="ct">What it does</div><div class="cb">User enters topic + date first learned. Day 3, Day 7, Day 21 due dates auto-calculate. User checks off each revision as done.</div></div>
+  <div class="card"><div class="ct">App equivalent — the best one</div><div class="cb">This is the killer feature. App auto-calculates revision dates from first-learned date. Sends a push notification on Day 3, Day 7, Day 21. Home screen shows "Due for revision today: Calculus (Day 7)". This alone is worth building.</div></div>
+  <hr>
+  <div class="sh">Sheet 4 — English habit</div>
+  <div class="card"><div class="ct">What it tracks</div><div class="cb">Daily: Article read (Y/N) · New words added (count) · Spoke aloud (Y/N) · Weekly paragraph written (Y/N) · Shadow-repeat listening (Y/N) · Notes. Plus a vocabulary section at the bottom with word, meaning, used in sentence.</div></div>
+  <div class="card"><div class="ct">App equivalent</div><div class="cb">Multi-column daily habit tracker. The vocab section becomes a sub-list inside the tracker — user adds words with definition and example sentence.</div></div>
+</div>
+
+<div id="pane-concept" class="pane">
+  <div class="sh">The concept: custom tracker templates</div>
+  <div class="info">Instead of hardcoding these 4 specific sheets, build a flexible system where users can create any tracker with custom columns. Your Excel becomes one of the default templates users can start from.</div>
+  <div class="sh">How it works for users</div>
+  <div class="step"><div class="num">1</div><div class="sb"><div class="st">Create a tracker</div>User taps "New tracker". Gives it a name (e.g. "NIMCET Prep"). Picks a template or builds from scratch.</div></div>
+  <div class="step"><div class="num">2</div><div class="sb"><div class="st">Define columns</div>User adds columns with types: Text, Number, Yes/No toggle, Date, or Rating (1–5). Column order is draggable.</div></div>
+  <div class="step"><div class="num">3</div><div class="sb"><div class="st">Fill daily rows</div>Each day a new row appears automatically (for daily trackers) or user adds rows manually (for log trackers like Mistake Notebook).</div></div>
+  <div class="step"><div class="num">4</div><div class="sb"><div class="st">See charts and summaries</div>Number columns become bar/line charts. Y/N columns become streaks. Weekly totals auto-sum. Trends visible at a glance.</div></div>
+  <div class="step"><div class="num">5</div><div class="sb"><div class="st">Spaced repetition (special type)</div>If tracker type is "Revision Schedule", user just enters topic + date. App auto-calculates Day 3/7/21 and creates reminder notifications.</div></div>
+  <hr>
+  <div class="sh">Column types</div>
+  <div class="g2">
+    <div class="card"><div class="ct">Text</div><div class="cb">Free text input. "Topic studied", "Notes", "What I did wrong".</div></div>
+    <div class="card"><div class="ct">Number</div><div class="cb">Numeric input. Auto-sums in footer. Becomes a bar chart. "Problems done", "Time (mins)", "New words".</div></div>
+    <div class="card"><div class="ct">Toggle (Y/N)</div><div class="cb">Tap to switch yes/no. Shows as streak. "New concept learned", "Article read", "Reviewed again".</div></div>
+    <div class="card"><div class="ct">Date</div><div class="cb">Date picker. Used for "First learned date" in revision schedules. Auto-calculates relative dates.</div></div>
+    <div class="card"><div class="ct">Rating</div><div class="cb">1–5 stars or 1–10 scale. "Confidence level", "Difficulty", "Energy today".</div></div>
+    <div class="card"><div class="ct">Sub-list</div><div class="cb">Expandable list inside a row. Used for vocabulary section — word + meaning + sentence.</div></div>
+  </div>
+  <div class="sh">Tracker types</div>
+  <div class="g3">
+    <div class="card"><div class="ct">Daily tracker</div><div class="cb">Auto-creates one row per day. Like Weekly Tracker and English Habit. User fills each day.</div></div>
+    <div class="card"><div class="ct">Log tracker</div><div class="cb">User manually adds rows. Like Mistake Notebook. No fixed frequency — add when something happens.</div></div>
+    <div class="card"><div class="ct">Revision tracker</div><div class="cb">Special type. User adds topics with first-learned date. App auto-manages spaced repetition dates and notifications.</div></div>
+  </div>
+</div>
+
+<div id="pane-models" class="pane">
+  <div class="sh">Firestore structure</div>
+  <div class="code">users/{uid}/
+  trackers/
+    {trackerId}/
+      name: "NIMCET Weekly Tracker"
+      type: "daily"          // "daily" | "log" | "revision"
+      description: "..."
+      createdAt: Timestamp
+      columns: [             // ordered list of column definitions
+        {
+          id: "col_1",
+          name: "Topic studied",
+          type: "text",      // text|number|toggle|date|rating|sublist
+          order: 0,
+          showInSummary: false,
+          autoSum: false
+        },
+        {
+          id: "col_2",
+          name: "Problems done",
+          type: "number",
+          order: 1,
+          showInSummary: true,
+          autoSum: true      // weekly total row auto-sums this
+        },
+        {
+          id: "col_3",
+          name: "Mistake notebook updated",
+          type: "toggle",
+          order: 2,
+          showInSummary: true,
+          autoSum: false     // toggle columns show streak %
+        }
+      ]
+
+    {trackerId}/rows/
+      {rowId}/
+        date: Timestamp       // for daily trackers, key date
+        values: {             // map of colId → value
+          "col_1": "Calculus - Integration",
+          "col_2": 25,
+          "col_3": true,
+          "col_4": "Struggled with substitution..."
+        }
+        createdAt: Timestamp</div>
+
+  <div class="sh">Revision tracker — special model</div>
+  <div class="code">users/{uid}/trackers/{trackerId}/rows/{rowId}/
+  topic: "Integration by Parts"
+  firstLearnedDate: Timestamp
+  day3Due: Timestamp          // auto-calculated: firstLearned + 3 days
+  day7Due: Timestamp          // auto-calculated: firstLearned + 7 days
+  day21Due: Timestamp         // auto-calculated: firstLearned + 21 days
+  day3Done: false
+  day7Done: false
+  day21Done: false
+  day3NotifId: "notif_abc"   // local notification ID for cancellation
+  day7NotifId: "notif_def"
+  day21NotifId: "notif_ghi"</div>
+
+  <div class="sh">TrackerController (GetX)</div>
+  <div class="code">class TrackerController extends GetxController {
+  RxList&lt;Tracker&gt; trackers = &lt;Tracker&gt;[].obs;
+
+  // Create a new tracker with defined columns
+  Future&lt;void&gt; createTracker(Tracker tracker) { ... }
+
+  // Add/edit a row (daily or log)
+  Future&lt;void&gt; saveRow(String trackerId, TrackerRow row) { ... }
+
+  // Get rows for chart — last 30 days for a column
+  Future&lt;List&lt;TrackerRow&gt;&gt; getRows(String trackerId,
+    {int days = 7}) { ... }
+
+  // Revision tracker — add topic, auto-calc dates, schedule notifs
+  Future&lt;void&gt; addRevisionTopic(String trackerId,
+    String topic, DateTime firstLearned) {
+    final day3 = firstLearned.add(Duration(days: 3));
+    final day7 = firstLearned.add(Duration(days: 7));
+    final day21 = firstLearned.add(Duration(days: 21));
+    // Schedule 3 local notifications
+    // Save row to Firestore
+  }
+
+  // Mark a revision checkpoint done
+  Future&lt;void&gt; markRevisionDone(String rowId, int day) { ... }
+}</div>
+</div>
+
+<div id="pane-ui" class="pane">
+  <div class="sh">Trackers list screen</div>
+  <div class="card"><div class="cb">Shows all user's trackers as cards. Card shows: tracker name, type badge (Daily / Log / Revision), last updated date, quick stat (e.g. "18 days streak" or "47 entries"). FAB to create new tracker. Tap → tracker detail screen.</div></div>
+  <div class="sh">Tracker detail screen</div>
+  <div class="card"><div class="ct">Three tabs at top</div><div class="cb">
+    <strong style="font-weight:500">Today</strong> — shows today's row (or add-entry form for log trackers). Fill each column field. Save button.<br><br>
+    <strong style="font-weight:500">History</strong> — scrollable table view of past rows. Columns as headers. Rows as data. Like the Excel view but clean. Weekly total footer row auto-sums number columns.<br><br>
+    <strong style="font-weight:500">Charts</strong> — one chart per number or toggle column. Number → bar chart. Toggle → heatmap or streak line. Time range picker: 7 / 30 / 90 days.
+  </div></div>
+  <div class="sh">Revision tracker detail screen</div>
+  <div class="card"><div class="cb">List of topics. Each shows: topic name, first learned date, then 3 badges — Day 3 / Day 7 / Day 21 — each with due date and a check button. Green = done, amber = due today, red = overdue, gray = future. Home page shows "Due today: 2 topics for revision".</div></div>
+  <div class="sh">Create tracker screen</div>
+  <div class="card"><div class="ct">Step 1 — Pick a template or blank</div><div class="cb">Template cards: "Study weekly tracker" (your NIMCET sheet), "Mistake log", "Revision schedule", "Habit multi-column", "Workout log", "Blank". Tap to pre-fill columns.</div></div>
+  <div class="card"><div class="ct">Step 2 — Name and type</div><div class="cb">Give it a name. Pick type: Daily (auto row per day) / Log (manual rows) / Revision (spaced repetition mode).</div></div>
+  <div class="card"><div class="ct">Step 3 — Define columns</div><div class="cb">Drag-reorderable list of columns. Each has name + type picker. Add column button at bottom. Pre-filled from template. User can edit, remove, add.</div></div>
+  <div class="sh">Table view (History tab)</div>
+  <div class="card"><div class="cb">Horizontal scrollable table. Fixed first column (date/row label) + scrollable columns for each field. Compact row height (48px). Tapping a row opens it in full edit view. Footer row shows sums/streaks for each column. This is where it most resembles the Excel.</div></div>
+</div>
+
+<div id="pane-fit" class="pane">
+  <div class="sh">Where it lives in ShinobiLog</div>
+  <div class="ok">This becomes a dedicated "Trackers" section — separate from Tasks, Habits, and Notes. It's its own thing. Think of it as: Tasks = simple to-do. Habits = daily checkbox/counter. Trackers = structured multi-column data tables.</div>
+  <div class="sh">Bottom nav placement</div>
+  <div class="card"><div class="cb">Current nav: Home · Habits · Journal · Notes · More. Trackers goes inside "More" alongside Tasks, Metrics, Reminders, Motivation. Or — if you want to promote it — replace Metrics with Trackers in the main nav since Trackers covers body metrics too.</div></div>
+  <div class="sh">Home page widget</div>
+  <div class="card"><div class="cb">Add a "Trackers" home widget card. Shows today's revision topics due + a quick fill row for the user's most-used daily tracker. Tap → tracker detail. This way it's visible daily without cluttering the nav.</div></div>
+  <div class="sh">How Trackers relates to other modules</div>
+  <div class="g2">
+    <div class="card"><div class="ct">vs Habits</div><div class="cb">Habits = one metric per habit (done/count). Trackers = multiple columns per day, summary stats, history table. Use habits for simple daily things (meditation, water), trackers for structured study/work logs.</div></div>
+    <div class="card"><div class="ct">vs Tasks</div><div class="cb">Tasks = checkbox + due date. Trackers = structured data with multiple fields. A task is "Submit assignment". A tracker row is "Studied Chapter 5, solved 20 problems, spent 90 mins".</div></div>
+    <div class="card"><div class="ct">vs Notes</div><div class="cb">Notes = free text. Trackers = structured fields. Use notes for freeform thoughts, trackers when you want consistent structured data you can analyze.</div></div>
+    <div class="card"><div class="ct">vs Journal</div><div class="cb">Journal = daily diary entry. Tracker = daily data log. They complement each other — journal for how you felt, tracker for what you actually did.</div></div>
+  </div>
+  <div class="sh">AI integration</div>
+  <div class="card"><div class="cb">AI can read tracker data (with permission) and answer: "How many problems did I solve this week?", "Which topics am I most overdue to revise?", "What's my average study time per day this month?", "Summarize my mistakes in Calculus so far". This is a huge advantage over the Excel — the AI can synthesize the data instantly.</div></div>
+</div>
+
+<div id="pane-build" class="pane">
+  <div class="sh">Build order for this feature</div>
+  <div class="step"><div class="num">1</div><div class="sb"><div class="st">Tracker and TrackerRow models</div>Create the two Firestore models. TrackerColumn as an embedded list in Tracker. Tracker type enum: daily / log / revision.</div></div>
+  <div class="step"><div class="num">2</div><div class="sb"><div class="st">TrackerController</div>CRUD for trackers and rows. createTracker(), saveRow(), getRows(), deleteTracker(). Real-time Firestore listener for tracker list.</div></div>
+  <div class="step"><div class="num">3</div><div class="sb"><div class="st">Templates JSON</div>Hardcode 5 templates as Dart constants — each is a Tracker object with columns pre-filled. "Study weekly tracker" template = your Excel sheet columns.</div></div>
+  <div class="step"><div class="num">4</div><div class="sb"><div class="st">Create tracker screen</div>Template picker → name/type form → column editor (reorderable list with type picker per column) → save.</div></div>
+  <div class="step"><div class="num">5</div><div class="sb"><div class="st">Today's entry form</div>Dynamic form that renders different widgets per column type: TextField for text, number keyboard for number, Switch for toggle, DatePicker for date, StarRating widget for rating.</div></div>
+  <div class="step"><div class="num">6</div><div class="sb"><div class="st">History table view</div>Use <span class="pill">SingleChildScrollView</span> with horizontal scroll. Build table manually using Row/Column with fixed widths per column. Footer row with sums. This is the most complex UI piece.</div></div>
+  <div class="step"><div class="num">7</div><div class="sb"><div class="st">Charts tab</div>Loop through columns. For each number column → BarChart with fl_chart. For each toggle column → heatmap or streak percentage over time.</div></div>
+  <div class="step"><div class="num">8</div><div class="sb"><div class="st">Revision tracker mode</div>Special UI for revision type. Auto-calc Day 3/7/21 from first-learned date. Schedule push notifications. Home widget shows due topics.</div></div>
+  <div class="step"><div class="num">9</div><div class="sb"><div class="st">AI integration</div>TrackerController.getSummaryForAI() — serializes last 30 rows into a string. AI can then answer questions about the data.</div></div>
+  <div class="sh">Difficulty rating</div>
+  <div class="g3">
+    <div class="card"><div class="ct">Models + controller</div><div class="cb"><span class="badge b-g">Easy</span> Standard Firestore pattern.</div></div>
+    <div class="card"><div class="ct">Dynamic entry form</div><div class="cb"><span class="badge b-a">Medium</span> Rendering different widgets by column type.</div></div>
+    <div class="card"><div class="ct">History table</div><div class="cb"><span class="badge b-c">Hard</span> Horizontal scroll + fixed column is fiddly in Flutter.</div></div>
+    <div class="card"><div class="ct">Charts</div><div class="cb"><span class="badge b-a">Medium</span> Same fl_chart you're already using.</div></div>
+    <div class="card"><div class="ct">Revision + notifs</div><div class="cb"><span class="badge b-a">Medium</span> Date math is simple, notif scheduling is already in the app.</div></div>
+    <div class="card"><div class="ct">Overall feature</div><div class="cb"><span class="badge b-p">Phase 11</span> Build this after all 10 core modules are done.</div></div>
+  </div>
+</div>
+
+</div>
+<script>
+function show(n,b){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pane-'+n).classList.add('on');
+  b.classList.add('on');
+}
+</script>

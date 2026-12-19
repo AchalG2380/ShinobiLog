@@ -266,7 +266,10 @@ class _EntryCard extends StatelessWidget {
 
   String _formatDate(DateTime dt) {
     const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final diff = DateTime.now().difference(dt).inDays;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final entryDay = DateTime(dt.year, dt.month, dt.day);
+    final diff = today.difference(entryDay).inDays;
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
     return '${dt.day} ${months[dt.month]} ${dt.year}';

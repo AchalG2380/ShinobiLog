@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,8 +20,9 @@ const List<Map<String, String>> _animeQuotes = [
 ];
 
 class QuoteService {
-  static const String _cachedKey = 'cached_quote';
-  static const String _cachedAuthorKey = 'cached_quote_author';
+  static String _cachedKeyFor(String catalogue) => 'cached_quote_$catalogue';
+  static String _cachedAuthorKeyFor(String catalogue) =>
+      'cached_quote_author_$catalogue';
 
   /// Tag mapping from catalogue name to quotable.io tag
   static const Map<String, String> _catalogueTags = {
@@ -33,13 +35,16 @@ class QuoteService {
   /// Fetch a random quote based on catalogue setting
   static Future<QuoteModel> fetchRandomQuote(String catalogue) async {
     if (catalogue == 'anime') {
-      final q = (_animeQuotes..shuffle()).first;
-      return QuoteModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+      final index = Random().nextInt(_animeQuotes.length);
+      final q = _animeQuotes[index];
+      final quote = QuoteModel(
+        id: 'anime_$index',
         content: q['content']!,
         author: q['author']!,
         catalogue: 'anime',
       );
+      await _cacheQuote(catalogue, quote);
+      return quote;
     }
 
     final tag = _catalogueTags[catalogue] ?? 'inspirational';
@@ -51,34 +56,51 @@ class QuoteService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        if (data is! Map<String, dynamic>) {
+          return await _getCachedFallback(catalogue);
+        }
+        final content = (data['content'] as String?)?.trim() ?? '';
+        if (content.isEmpty) {
+          return await _getCachedFallback(catalogue);
+        }
         final quote = QuoteModel(
-          id: data['_id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-          content: data['content'] ?? '',
-          author: data['author'] ?? 'Unknown',
+          id: data['_id']?.toString() ??
+              'quotable_${content.hashCode.abs()}',
+          content: content,
+          author: (data['author'] as String?)?.trim().isNotEmpty == true
+              ? (data['author'] as String).trim()
+              : 'Unknown',
           catalogue: catalogue,
         );
-        // Cache to SharedPreferences for offline use
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_cachedKey, quote.content);
-        await prefs.setString(_cachedAuthorKey, quote.author);
+        await _cacheQuote(catalogue, quote);
         return quote;
       }
     } catch (e) {
       debugPrint('QuoteService fetch error: $e');
     }
 
-    // Fallback: return cached quote
+    // Fallback: return catalogue-specific cached quote
     return _getCachedFallback(catalogue);
+  }
+
+  static Future<void> _cacheQuote(String catalogue, QuoteModel quote) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cachedKeyFor(catalogue), quote.content);
+      await prefs.setString(_cachedAuthorKeyFor(catalogue), quote.author);
+    } catch (e) {
+      debugPrint('QuoteService cache error: $e');
+    }
   }
 
   static Future<QuoteModel> _getCachedFallback(String catalogue) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final content = prefs.getString(_cachedKey);
-      final author = prefs.getString(_cachedAuthorKey);
+      final content = prefs.getString(_cachedKeyFor(catalogue));
+      final author = prefs.getString(_cachedAuthorKeyFor(catalogue));
       if (content != null && content.isNotEmpty) {
         return QuoteModel(
-          id: 'cached',
+          id: 'cached_$catalogue',
           content: content,
           author: author ?? 'Unknown',
           catalogue: catalogue,
@@ -86,7 +108,7 @@ class QuoteService {
       }
     } catch (_) {}
     return QuoteModel(
-      id: 'default',
+      id: 'default_$catalogue',
       content: 'The only way to do great work is to love what you do.',
       author: 'Steve Jobs',
       catalogue: catalogue,

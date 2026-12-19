@@ -113,9 +113,13 @@ class TaskModel {
       case 'weekly':
         // Show on same weekday as created
         return now.weekday == createdAt.weekday;
-      case 'monthly':
-        // Show on same day-of-month as created
-        return now.day == createdAt.day;
+      case 'monthly': {
+        // Clamp to the last day of the current month so habits created on
+        // the 29th–31st still appear in shorter months (e.g. Feb, Apr, Jun).
+        final lastDay = DateTime(now.year, now.month + 1, 0).day;
+        final targetDay = createdAt.day > lastDay ? lastDay : createdAt.day;
+        return now.day == targetDay;
+      }
       default:
         return false;
     }

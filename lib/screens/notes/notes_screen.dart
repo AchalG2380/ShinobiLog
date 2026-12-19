@@ -33,24 +33,39 @@ class NotesScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Notes',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                    if (Navigator.canPop(context)) ...[
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                        tooltip: 'Back',
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints(),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Notes',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${controller.notes.length} note${controller.notes.length == 1 ? '' : 's'}',
-                          style: const TextStyle(color: Colors.white38, fontSize: 12),
-                        ),
-                      ],
+                          Text(
+                            '${controller.notes.length} note${controller.notes.length == 1 ? '' : 's'}',
+                            style: const TextStyle(color: Colors.white38, fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(
@@ -68,28 +83,7 @@ class NotesScreen extends StatelessWidget {
               // ── Search bar ──────────────────────────────────────────────
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  onChanged: (v) => controller.searchQuery.value = v,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Search notes...',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white38),
-                    suffixIcon: controller.searchQuery.value.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, color: Colors.white38, size: 18),
-                            onPressed: () => controller.searchQuery.value = '',
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: AppColors.card,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
+                child: _NotesSearchField(controller: controller),
               ),
               const SizedBox(height: 12),
 
@@ -147,16 +141,12 @@ class NotesScreen extends StatelessWidget {
                             itemCount: controller.filteredNotes.length,
                             itemBuilder: (_, i) {
                               final note = controller.filteredNotes[i];
-                              // Show folder badge only in "All" view
-                              final folderName = controller.selectedFolderId.value == NoteController.kAllFolders
-                                  ? controller.folders
-                                      .firstWhereOrNull((f) => f.id == note.folderId)
-                                      ?.name
-                                  : null;
+                              final folder = controller.folders
+                                  .firstWhereOrNull((f) => f.id == note.folderId);
                               return _NoteCard(
                                 note: note,
                                 controller: controller,
-                                folderName: folderName,
+                                folder: folder,
                               );
                             },
                           ),
@@ -477,6 +467,65 @@ class _ColorPicker extends StatelessWidget {
 
 // ── Sub-widgets ──────────────────────────────────────────────────────────────
 
+Color _contrastingTextColor(Color bg) {
+  return ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+      ? Colors.white
+      : const Color(0xFF14122B);
+}
+
+class _NotesSearchField extends StatefulWidget {
+  final NoteController controller;
+  const _NotesSearchField({required this.controller});
+
+  @override
+  State<_NotesSearchField> createState() => _NotesSearchFieldState();
+}
+
+class _NotesSearchFieldState extends State<_NotesSearchField> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _ctrl,
+      onChanged: (v) {
+        widget.controller.searchQuery.value = v;
+        setState(() {});
+      },
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        hintText: 'Search notes...',
+        hintStyle: const TextStyle(color: Colors.white38),
+        prefixIcon: const Icon(Icons.search, color: Colors.white38),
+        suffixIcon: _ctrl.text.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.clear, color: Colors.white54, size: 18),
+                tooltip: 'Clear search',
+                onPressed: () {
+                  _ctrl.clear();
+                  widget.controller.searchQuery.value = '';
+                  setState(() {});
+                },
+              )
+            : null,
+        filled: true,
+        fillColor: AppColors.card,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+    );
+  }
+}
+
 class _FolderChip extends StatelessWidget {
   final String label;
   final int count;
@@ -502,36 +551,48 @@ class _FolderChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.25) : AppColors.card,
+          color: isSelected
+              ? color.withValues(alpha: 0.32)
+              : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? color : Colors.white12,
+            color: color.withValues(alpha: isSelected ? 1.0 : 0.45),
+            width: isSelected ? 1.6 : 1.0,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? color : Colors.white54,
+                color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.85),
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
             const SizedBox(width: 5),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? color.withValues(alpha: 0.3) : Colors.white10,
+                color: isSelected ? color : color.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 '$count',
                 style: TextStyle(
-                  color: isSelected ? color : Colors.white30,
+                  color: isSelected ? _contrastingTextColor(color) : Colors.white70,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
@@ -547,98 +608,128 @@ class _FolderChip extends StatelessWidget {
 class _NoteCard extends StatelessWidget {
   final NoteModel note;
   final NoteController controller;
-  final String? folderName; // shown in All view
-  const _NoteCard({required this.note, required this.controller, this.folderName});
+  final FolderModel? folder;
+  const _NoteCard({required this.note, required this.controller, this.folder});
 
   String _relativeDate(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final noteDay = DateTime(dt.year, dt.month, dt.day);
+    final dayDiff = today.difference(noteDay).inDays;
+    if (dayDiff == 0) return 'Today';
+    if (dayDiff == 1) return 'Yesterday';
+    if (dayDiff < 7) return '${dayDiff}d ago';
     const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${dt.day} ${months[dt.month]}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final folderColor = folder != null ? Color(folder!.colorValue) : null;
+    final badgeTextColor = folderColor != null ? _contrastingTextColor(folderColor) : Colors.white;
+
     return GestureDetector(
       onTap: () => Get.to(() => NoteEditor(note: note, controller: controller)),
       onLongPress: () => _showOptions(context),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: note.isPinned ? AppColors.primaryPurple : Colors.white12,
+            color: note.isPinned
+                ? AppColors.primaryPurple
+                : (folderColor?.withValues(alpha: 0.4) ?? Colors.white12),
+            width: note.isPinned ? 1.4 : 1.0,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    note.title.isEmpty ? 'Untitled' : note.title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Stack(
+            children: [
+              // Folder color side bar — visible everywhere
+              if (folderColor != null)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 5,
+                  child: ColoredBox(color: folderColor),
                 ),
-                if (note.isPinned)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 6),
-                    child: Icon(Icons.push_pin, color: Colors.purpleAccent, size: 14),
-                  ),
-              ],
-            ),
-            if (note.body.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                note.previewText,
-                style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.4),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  _relativeDate(note.updatedAt),
-                  style: const TextStyle(color: Colors.white30, fontSize: 11),
-                ),
-                // Show folder badge when in All view
-                if (folderName != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white10,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+              Padding(
+                padding: EdgeInsets.fromLTRB(folderColor != null ? 16 : 14, 14, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        const Icon(Icons.folder_outlined, color: Colors.white30, size: 10),
-                        const SizedBox(width: 3),
-                        Text(
-                          folderName!,
-                          style: const TextStyle(color: Colors.white30, fontSize: 10),
+                        Expanded(
+                          child: Text(
+                            note.title.isEmpty ? 'Untitled' : note.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        if (note.isPinned)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(Icons.push_pin, color: Colors.purpleAccent, size: 14),
+                          ),
                       ],
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ],
+                    if (note.body.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        note.previewText,
+                        style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.4),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          _relativeDate(note.updatedAt),
+                          style: const TextStyle(color: Colors.white38, fontSize: 11),
+                        ),
+                        if (folder != null && folderColor != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: folderColor,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.folder_rounded, color: badgeTextColor, size: 11),
+                                const SizedBox(width: 4),
+                                Text(
+                                  folder!.name,
+                                  style: TextStyle(
+                                    color: badgeTextColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -700,10 +791,10 @@ class _NoteCard extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.drive_file_move_outlined, color: Colors.blueAccent),
               title: const Text('Move to folder', style: TextStyle(color: Colors.white)),
-              subtitle: note.folderId.isEmpty
+              subtitle: folder == null
                   ? null
-                  : const Text('Current: see folder chip',
-                      style: TextStyle(color: Colors.white30, fontSize: 11)),
+                  : Text('Current: ${folder!.name}',
+                      style: const TextStyle(color: Colors.white54, fontSize: 11)),
               onTap: () {
                 Navigator.pop(ctx);
                 _showMoveFolderSheet(context, folders);
@@ -840,8 +931,8 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             inFolder
-                ? 'Tap ✏️ to write a note here.'
-                : 'Tap ✏️ to start writing your first note.',
+                ? 'Tap New Note below to write here.'
+                : 'Tap New Note below to start writing.',
             style: const TextStyle(color: Colors.white38, fontSize: 13),
             textAlign: TextAlign.center,
           ),

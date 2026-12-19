@@ -16,11 +16,11 @@ class ReminderModel {
   });
 
   factory ReminderModel.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return ReminderModel(
       id: doc.id,
       title: d['title'] ?? '',
-      dateTime: (d['dateTime'] as Timestamp).toDate(),
+      dateTime: (d['dateTime'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isCompleted: d['isCompleted'] ?? false,
       recurrence: d['recurrence'],
     );
@@ -33,7 +33,28 @@ class ReminderModel {
     'recurrence': recurrence,
   };
 
-  bool get isUpcoming => !isCompleted && dateTime.isAfter(DateTime.now());
+  /// Returns the next future occurrence for recurring reminders, or [dateTime]
+  /// for one-time reminders.
+  DateTime get nextOccurrence {
+    final now = DateTime.now();
+    var target = dateTime;
+    if (recurrence == 'daily') {
+      while (!target.isAfter(now)) {
+        target = target.add(const Duration(days: 1));
+      }
+    } else if (recurrence == 'weekly') {
+      while (!target.isAfter(now)) {
+        target = target.add(const Duration(days: 7));
+      }
+    }
+    return target;
+  }
+
+  bool get isUpcoming {
+    if (isCompleted) return false;
+    if (recurrence == 'daily' || recurrence == 'weekly') return true;
+    return dateTime.isAfter(DateTime.now());
+  }
 
   String get recurrenceLabel {
     switch (recurrence) {

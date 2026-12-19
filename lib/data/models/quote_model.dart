@@ -16,7 +16,7 @@ class QuoteModel {
   });
 
   factory QuoteModel.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return QuoteModel(
       id: doc.id,
       content: d['content'] ?? '',

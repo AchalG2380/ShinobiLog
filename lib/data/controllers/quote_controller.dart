@@ -1,15 +1,14 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/auth_service.dart';
 import '../../core/quote_service.dart';
+import '../../core/user_session.dart';
 import '../models/quote_model.dart';
 
 class QuoteController extends GetxController {
   final _db = FirebaseFirestore.instance;
-  final _auth = FirebaseAuth.instance;
 
   Rx<QuoteModel?> currentQuote = Rx<QuoteModel?>(null);
   RxList<QuoteModel> pinnedQuotes = <QuoteModel>[].obs;
@@ -17,19 +16,20 @@ class QuoteController extends GetxController {
   RxBool isLoading = true.obs;
   RxString selectedCatalogue = 'inspirational'.obs;
 
+  StreamSubscription? _pinnedSub;
+
   static const String _catalogueKey = 'motivation_catalogue';
 
-  String get uid {
-    if (AuthService.isLocalGuest.value) return 'guest_user';
-    return _auth.currentUser?.uid ?? 'guest_user';
-  }
+  late final String _uid;
+  String get uid => _uid;
 
   CollectionReference get _pinnedRef =>
-      _db.collection('users').doc(uid).collection('pinned_quotes');
+      _db.collection('users').doc(_uid).collection('pinned_quotes');
 
   @override
   void onInit() {
     super.onInit();
+    _uid = UserSession.uid;
     _loadCatalogue().then((_) {
       fetchNewQuote();
       _listenToPinnedQuotes();
@@ -69,8 +69,15 @@ class QuoteController extends GetxController {
     }
   }
 
+  @override
+  void onClose() {
+    _pinnedSub?.cancel();
+    super.onClose();
+  }
+
   void _listenToPinnedQuotes() {
-    _pinnedRef.orderBy('pinnedAt', descending: true).snapshots().listen((snap) {
+    _pinnedSub?.cancel();
+    _pinnedSub = _pinnedRef.orderBy('pinnedAt', descending: true).snapshots().listen((snap) {
       pinnedQuotes.assignAll(
         snap.docs.map((d) => QuoteModel.fromFirestore(d)).toList(),
       );

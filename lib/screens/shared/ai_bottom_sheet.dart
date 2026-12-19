@@ -115,6 +115,12 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
           // ── Messages ──────────────────────────────────────────────────
           Expanded(
             child: Obx(() {
+              if (!_aiCtrl.configured.value && _aiCtrl.messages.isEmpty) {
+                return _ApiKeySetupState(
+                  onSaved: () => setState(() {}),
+                  aiCtrl: _aiCtrl,
+                );
+              }
               if (_aiCtrl.messages.isEmpty) {
                 return _WelcomeState();
               }
@@ -307,6 +313,108 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
         decoration: const BoxDecoration(
           color: Colors.purpleAccent,
           shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
+}
+
+class _ApiKeySetupState extends StatefulWidget {
+  final AiController aiCtrl;
+  final VoidCallback onSaved;
+  const _ApiKeySetupState({required this.aiCtrl, required this.onSaved});
+
+  @override
+  State<_ApiKeySetupState> createState() => _ApiKeySetupStateState();
+}
+
+class _ApiKeySetupStateState extends State<_ApiKeySetupState> {
+  final _keyCtrl = TextEditingController();
+  bool _obscure = true;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _keyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final key = _keyCtrl.text.trim();
+    if (key.isEmpty) return;
+    setState(() => _saving = true);
+    await widget.aiCtrl.saveApiKey(key);
+    if (mounted) {
+      setState(() => _saving = false);
+      widget.onSaved();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.vpn_key_rounded, color: Colors.purpleAccent, size: 48),
+            const SizedBox(height: 14),
+            const Text(
+              'Connect Gemini AI',
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'This build has no embedded AI key.\nPaste your Gemini API key to store it locally on this device.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _keyCtrl,
+              obscureText: _obscure,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'AIzaSy...',
+                hintStyle: const TextStyle(color: Colors.white24),
+                filled: true,
+                fillColor: AppColors.card,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    color: Colors.white38,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _saving ? null : _save,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryPurple,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Text('Save Key & Start', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
         ),
       ),
     );

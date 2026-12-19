@@ -20,7 +20,7 @@ class NoteModel {
   });
 
   factory NoteModel.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return NoteModel(
       id: doc.id,
       title: d['title'] ?? '',

@@ -14,7 +14,7 @@ class FolderModel {
   });
 
   factory FolderModel.fromFirestore(DocumentSnapshot doc) {
-    final d = doc.data() as Map<String, dynamic>;
+    final d = doc.data() as Map<String, dynamic>? ?? {};
     return FolderModel(
       id: doc.id,
       name: d['name'] ?? '',
