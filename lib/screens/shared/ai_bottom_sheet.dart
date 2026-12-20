@@ -1,18 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../core/app_colors.dart';
 import '../../data/controllers/ai_controller.dart';
 
-/// Chat-style AI bottom sheet. 
+/// Chat-style AI bottom sheet.
 /// [prefillPrompt] — optional pre-filled prompt (from page-specific AI buttons).
 /// [pageContext] — name of the current page for the AI system prompt.
+/// [skipTrackerContext] — set true when the tracker data is already embedded in [prefillPrompt].
+/// [activeEntryContext] — optional snapshot of the item currently open on screen
+///   (e.g. an open journal entry) so the AI sees live/unsaved details directly.
+/// [autoSend] — optionally send [prefillPrompt] immediately when opening if configured.
 class AiBottomSheet extends StatefulWidget {
   final String? prefillPrompt;
   final String pageContext;
+  final bool skipTrackerContext;
+  final String? activeEntryContext;
+  final bool autoSend;
+
   const AiBottomSheet({
     super.key,
     this.prefillPrompt,
     required this.pageContext,
+    this.skipTrackerContext = false,
+    this.activeEntryContext,
+    this.autoSend = false,
   });
 
   @override
@@ -30,6 +42,14 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
     _aiCtrl = Get.find<AiController>();
     _aiCtrl.setContext(widget.pageContext);
     _inputCtrl = TextEditingController(text: widget.prefillPrompt ?? '');
+
+    if (widget.autoSend &&
+        (widget.prefillPrompt?.trim().isNotEmpty ?? false) &&
+        _aiCtrl.configured.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _send();
+      });
+    }
   }
 
   @override
@@ -43,8 +63,11 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
     final text = _inputCtrl.text.trim();
     if (text.isEmpty) return;
     _inputCtrl.clear();
-    await _aiCtrl.sendMessage(text);
-    // Scroll to bottom after reply
+    await _aiCtrl.sendMessage(
+      text,
+      skipTrackerContext: widget.skipTrackerContext,
+      activeEntryContext: widget.activeEntryContext,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
@@ -59,7 +82,7 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: MediaQuery.of(context).size.height * 0.78,
+      height: MediaQuery.of(context).size.height * 0.80,
       decoration: const BoxDecoration(
         color: Color.fromRGBO(22, 18, 72, 1),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -110,7 +133,61 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
               ],
             ),
           ),
-          const Divider(color: Colors.white12, height: 16),
+
+          // ── Active context chips (tap to toggle AI access) ────────────
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 30,
+            child: Obx(() => ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    _ContextChip(
+                      label: 'Habits',
+                      enabled: _aiCtrl.aiCanReadHabits.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'habits', !_aiCtrl.aiCanReadHabits.value),
+                    ),
+                    _ContextChip(
+                      label: 'Journal',
+                      enabled: _aiCtrl.aiCanReadJournal.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'journal', !_aiCtrl.aiCanReadJournal.value),
+                    ),
+                    _ContextChip(
+                      label: 'Money',
+                      enabled: _aiCtrl.aiCanReadMoney.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'money', !_aiCtrl.aiCanReadMoney.value),
+                    ),
+                    _ContextChip(
+                      label: 'Notes',
+                      enabled: _aiCtrl.aiCanReadNotes.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'notes', !_aiCtrl.aiCanReadNotes.value),
+                    ),
+                    _ContextChip(
+                      label: 'Trackers',
+                      enabled: _aiCtrl.aiCanReadTrackers.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'trackers', !_aiCtrl.aiCanReadTrackers.value),
+                    ),
+                    _ContextChip(
+                      label: 'Metrics',
+                      enabled: _aiCtrl.aiCanReadMetrics.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'metrics', !_aiCtrl.aiCanReadMetrics.value),
+                    ),
+                    _ContextChip(
+                      label: 'Reminders',
+                      enabled: _aiCtrl.aiCanReadReminders.value,
+                      onTap: () => _aiCtrl.setPermission(
+                          'reminders', !_aiCtrl.aiCanReadReminders.value),
+                    ),
+                  ],
+                )),
+          ),
+          const Divider(color: Colors.white12, height: 14),
 
           // ── Messages ──────────────────────────────────────────────────
           Expanded(
@@ -126,8 +203,7 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
               }
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (_scrollCtrl.hasClients) {
-                  _scrollCtrl.jumpTo(
-                      _scrollCtrl.position.maxScrollExtent);
+                  _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
                 }
               });
               return ListView.builder(
@@ -143,6 +219,8 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
                   return _MessageBubble(
                     content: msg.content,
                     isUser: msg.role == 'user',
+                    isError: msg.isError,
+                    usedSources: msg.usedSources,
                   );
                 },
               );
@@ -152,7 +230,9 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
           // ── Input ─────────────────────────────────────────────────────
           Padding(
             padding: EdgeInsets.fromLTRB(
-              16, 8, 16,
+              16,
+              8,
+              16,
               MediaQuery.of(context).viewInsets.bottom + 12,
             ),
             child: Row(
@@ -210,40 +290,300 @@ class _AiBottomSheetState extends State<AiBottomSheet> {
   }
 }
 
-class _MessageBubble extends StatelessWidget {
-  final String content;
-  final bool isUser;
-  const _MessageBubble({required this.content, required this.isUser});
+class _ContextChip extends StatelessWidget {
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ContextChip({
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
-        ),
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          gradient: isUser
-              ? const LinearGradient(
-                  colors: [Color(0xFF5D13A3), Color(0xFF9C5DE3)],
-                )
-              : null,
-          color: isUser ? null : const Color.fromRGBO(37, 32, 91, 1),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+          color: enabled
+              ? AppColors.primaryPurple.withValues(alpha: 0.28)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: enabled ? AppColors.primaryPurple : Colors.white12,
           ),
         ),
-        child: Text(
-          content,
-          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              enabled ? Icons.check_circle_rounded : Icons.circle_outlined,
+              size: 12,
+              color: enabled ? Colors.greenAccent : Colors.white30,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: enabled ? Colors.white : Colors.white38,
+                fontSize: 11,
+                fontWeight: enabled ? FontWeight.w600 : FontWeight.normal,
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  final String content;
+  final bool isUser;
+  final bool isError;
+  final List<String> usedSources;
+
+  const _MessageBubble({
+    required this.content,
+    required this.isUser,
+    this.isError = false,
+    this.usedSources = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isError
+        ? Colors.redAccent.withValues(alpha: 0.16)
+        : const Color.fromRGBO(37, 32, 91, 1);
+
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment:
+            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.80,
+            ),
+            decoration: BoxDecoration(
+              gradient: isUser
+                  ? const LinearGradient(
+                      colors: [Color(0xFF5D13A3), Color(0xFF9C5DE3)],
+                    )
+                  : null,
+              color: isUser ? null : bgColor,
+              border: isError
+                  ? Border.all(color: Colors.redAccent.withValues(alpha: 0.5))
+                  : null,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(16),
+                topRight: const Radius.circular(16),
+                bottomLeft: Radius.circular(isUser ? 16 : 4),
+                bottomRight: Radius.circular(isUser ? 4 : 16),
+              ),
+            ),
+            child: isUser || isError
+                ? Text(
+                    content,
+                    style: TextStyle(
+                      color: isError ? Colors.red[200] : Colors.white,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  )
+                : _MarkdownMessageText(text: content),
+          ),
+          if (!isUser && !isError)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10, left: 4),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: content));
+                      Get.snackbar(
+                        'Copied',
+                        'AI reply copied to clipboard',
+                        snackPosition: SnackPosition.BOTTOM,
+                        backgroundColor: AppColors.card,
+                        colorText: Colors.white,
+                        duration: const Duration(seconds: 2),
+                      );
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.copy_rounded, size: 12, color: Colors.white38),
+                          SizedBox(width: 4),
+                          Text('Copy', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (usedSources.isNotEmpty)
+                    Text(
+                      'Used: ${usedSources.join(" · ")}',
+                      style: const TextStyle(color: Colors.white30, fontSize: 10.5),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            )
+          else
+            const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lightweight inline Markdown renderer (headings, bullets, numbered lists,
+/// bold, italic, and inline code) with zero external packages.
+class _MarkdownMessageText extends StatelessWidget {
+  final String text;
+  const _MarkdownMessageText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = text.split('\n');
+    final widgets = <Widget>[];
+
+    for (var i = 0; i < lines.length; i++) {
+      final raw = lines[i];
+      final trimmed = raw.trimRight();
+      if (trimmed.isEmpty) {
+        widgets.add(const SizedBox(height: 6));
+        continue;
+      }
+
+      if (trimmed.startsWith('### ')) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          child: Text(
+            trimmed.substring(4),
+            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+          ),
+        ));
+      } else if (trimmed.startsWith('## ')) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Text(
+            trimmed.substring(3),
+            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+        ));
+      } else if (trimmed.startsWith('# ')) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Text(
+            trimmed.substring(2),
+            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+        ));
+      } else if (RegExp(r'^[-*•]\s+').hasMatch(trimmed.trimLeft())) {
+        final content = trimmed.trimLeft().replaceFirst(RegExp(r'^[-*•]\s+'), '');
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('•  ', style: TextStyle(color: Colors.purpleAccent, fontSize: 14, height: 1.45)),
+              Expanded(child: RichText(text: _parseInline(content))),
+            ],
+          ),
+        ));
+      } else if (RegExp(r'^\d+\.\s+').hasMatch(trimmed.trimLeft())) {
+        final match = RegExp(r'^(\d+\.)\s+(.*)$').firstMatch(trimmed.trimLeft());
+        if (match != null) {
+          widgets.add(Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${match.group(1)} ',
+                  style: const TextStyle(
+                    color: Colors.purpleAccent,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.45,
+                  ),
+                ),
+                Expanded(child: RichText(text: _parseInline(match.group(2)!))),
+              ],
+            ),
+          ));
+        }
+      } else {
+        widgets.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1.5),
+          child: RichText(text: _parseInline(trimmed)),
+        ));
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
+  TextSpan _parseInline(String input) {
+    final spans = <InlineSpan>[];
+    final pattern = RegExp(r'(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)');
+    var lastEnd = 0;
+
+    for (final match in pattern.allMatches(input)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: input.substring(lastEnd, match.start)));
+      }
+      final token = match.group(0)!;
+      if (token.startsWith('**') && token.endsWith('**')) {
+        spans.add(TextSpan(
+          text: token.substring(2, token.length - 2),
+          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        ));
+      } else if (token.startsWith('`') && token.endsWith('`')) {
+        spans.add(TextSpan(
+          text: token.substring(1, token.length - 1),
+          style: const TextStyle(
+            fontFamily: 'monospace',
+            backgroundColor: Colors.black26,
+            color: Colors.amberAccent,
+            fontSize: 12.5,
+          ),
+        ));
+      } else if (token.startsWith('*') && token.endsWith('*')) {
+        spans.add(TextSpan(
+          text: token.substring(1, token.length - 1),
+          style: const TextStyle(fontStyle: FontStyle.italic),
+        ));
+      }
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < input.length) {
+      spans.add(TextSpan(text: input.substring(lastEnd)));
+    }
+
+    return TextSpan(
+      style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.45),
+      children: spans,
     );
   }
 }

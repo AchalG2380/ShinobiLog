@@ -190,6 +190,39 @@ class SettingsScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 14),
                       child: Divider(color: Colors.white12, height: 1),
                     ),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Allow AI to read money',
+                          subtitle: 'Provides monthly totals & recent transactions',
+                          value: aiCtrl.aiCanReadMoney.value,
+                          onChanged: (v) => aiCtrl.setPermission('money', v),
+                        )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.monitor_weight_outlined,
+                          title: 'Allow AI to read body metrics',
+                          subtitle: 'Provides weight/height logs & 90-day trend',
+                          value: aiCtrl.aiCanReadMetrics.value,
+                          onChanged: (v) => aiCtrl.setPermission('metrics', v),
+                        )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.notifications_active_outlined,
+                          title: 'Allow AI to read reminders',
+                          subtitle: 'Provides upcoming reminders as AI context',
+                          value: aiCtrl.aiCanReadReminders.value,
+                          onChanged: (v) => aiCtrl.setPermission('reminders', v),
+                        )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
                     Obx(() {
                       final active = aiCtrl.configured.value;
                       final sourceText = AiService.hasProxy

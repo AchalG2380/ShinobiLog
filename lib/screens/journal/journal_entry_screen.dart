@@ -76,12 +76,26 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
           IconButton(
             icon: const Icon(Icons.auto_awesome, color: Colors.purpleAccent),
             onPressed: () {
+              final dateKey = JournalEntry.docIdFor(widget.date);
+              final dayTxs = widget.controller.transactionsForDate(widget.date);
+              final buf = StringBuffer()
+                ..writeln('Open Journal Entry ($dateKey)')
+                ..writeln('Mood: ${_selectedMood ?? "None"}')
+                ..writeln('Title: ${_titleCtrl.text.trim().isEmpty ? "(untitled)" : _titleCtrl.text.trim()}')
+                ..writeln('Content: ${_bodyCtrl.text.trim().isEmpty ? "(empty)" : _bodyCtrl.text.trim()}');
+              if (dayTxs.isNotEmpty) {
+                buf.writeln('Transactions on $dateKey:');
+                for (final tx in dayTxs) {
+                  buf.writeln('- ${tx.type} ₹${tx.amount.toStringAsFixed(0)} (${tx.category}${tx.note.isNotEmpty ? ": ${tx.note}" : ""})');
+                }
+              }
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (_) => const AiBottomSheet(
+                builder: (_) => AiBottomSheet(
                   pageContext: 'Journal',
+                  activeEntryContext: buf.toString(),
                   prefillPrompt:
                       "Help me write or expand today's journal entry. My day so far: ",
                 ),

@@ -810,6 +810,7 @@ class _TrackerDetailScreenState extends State<TrackerDetailScreen> with SingleTi
                           backgroundColor: Colors.transparent,
                           builder: (_) => AiBottomSheet(
                             pageContext: 'Tracker: ${widget.tracker.name}',
+                            skipTrackerContext: true,
                             prefillPrompt:
                                 'Analyze my "${widget.tracker.name}" tracker data and give me concise, actionable insights:\n\n$aiSummary',
                           ),

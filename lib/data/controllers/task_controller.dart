@@ -298,6 +298,19 @@ class TaskController extends GetxController {
 
   // ─── Stats queries (derived from shared recentLogs stream) ──────────────────
 
+  /// Synchronous helper returning the active daily streak for [taskId]
+  /// from the cached [recentLogs] stream (zero extra Firestore reads).
+  int currentStreakFor(String taskId) =>
+      _computeStreak(recentLogs.where((l) => l.taskId == taskId));
+
+  /// Synchronous helper returning logs for [taskId] within the last [days].
+  List<TaskLog> logsForTaskInDays(String taskId, int days) {
+    final since = DateTime.now().subtract(Duration(days: days));
+    return recentLogs
+        .where((log) => log.taskId == taskId && log.date.isAfter(since))
+        .toList();
+  }
+
   /// Computes the active consecutive daily streak from a list of logs (up to 365 days).
   int _computeStreak(Iterable<TaskLog> taskLogs) {
     final completedKeys = <String>{};

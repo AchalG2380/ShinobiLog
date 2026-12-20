@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shinobilog/core/ai_context_router.dart';
 import 'package:shinobilog/core/notification_service.dart';
 import 'package:shinobilog/data/models/journal_model.dart';
 import 'package:shinobilog/data/models/reminder_model.dart';
@@ -136,6 +137,102 @@ void main() {
       expect(restored.type, ColumnType.number);
       expect(restored.order, 2);
       expect(restored.autoSum, isTrue);
+    });
+  });
+
+  group('AiContextRouter', () {
+    const notes = [
+      AiEntityRef(id: 'n1', name: 'Calculus Formulas'),
+      AiEntityRef(id: 'n2', name: 'Trip Plan'),
+    ];
+    const trackers = [
+      AiEntityRef(id: 'tr1', name: 'NIMCET Weekly'),
+    ];
+    const tasks = [
+      AiEntityRef(id: 'tk1', name: 'Push-ups'),
+    ];
+
+    test('habits question includes only habits domain', () {
+      final plan = AiContextRouter.route(
+        prompt: 'How are my habits and streaks this week?',
+        pageContext: 'Home',
+        notes: notes,
+        trackers: trackers,
+        tasks: tasks,
+      );
+      expect(plan.includedDomains, {AiDomain.habits});
+    });
+
+    test('journal + reminders question includes both and nothing else', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Check my journal entries and upcoming reminders',
+        pageContext: 'Home',
+        notes: notes,
+        trackers: trackers,
+        tasks: tasks,
+      );
+      expect(plan.includedDomains, {AiDomain.journal, AiDomain.reminders});
+    });
+
+    test('mentioning a note title matches exact full note ID', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Quiz me from Calculus Formulas',
+        pageContext: 'Home',
+        notes: notes,
+        trackers: trackers,
+        tasks: tasks,
+      );
+      expect(plan.includedDomains.contains(AiDomain.notes), isTrue);
+      expect(plan.matchedNoteIds, ['n1']);
+    });
+
+    test('mentioning a tracker name matches exact tracker ID', () {
+      final plan = AiContextRouter.route(
+        prompt: 'How did I do in NIMCET Weekly?',
+        pageContext: 'Home',
+        notes: notes,
+        trackers: trackers,
+        tasks: tasks,
+      );
+      expect(plan.includedDomains.contains(AiDomain.trackers), isTrue);
+      expect(plan.matchedTrackerIds, ['tr1']);
+    });
+
+    test('rupee symbol routes to money domain', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Where did my ₹5000 go?',
+        pageContext: 'Home',
+      );
+      expect(plan.includedDomains, {AiDomain.money});
+    });
+
+    test('pure general knowledge sends zero personal domains', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Explain Bayes theorem simply',
+        pageContext: 'Home',
+        notes: notes,
+        trackers: trackers,
+        tasks: tasks,
+      );
+      expect(plan.includedDomains, isEmpty);
+      expect(plan.isBroadOverview, isFalse);
+    });
+
+    test('broad overview includes all domains', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Give me an overall summary and plan my day',
+        pageContext: 'Home',
+      );
+      expect(plan.isBroadOverview, isTrue);
+      expect(plan.includedDomains, containsAll(AiDomain.values));
+    });
+
+    test('journal page context automatically includes journal', () {
+      final plan = AiContextRouter.route(
+        prompt: 'Improve my writing tone',
+        pageContext: 'Journal',
+      );
+      expect(plan.includedDomains, contains(AiDomain.journal));
     });
   });
 }

@@ -6,6 +6,7 @@ admin.initializeApp();
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 const DEFAULT_MODEL = 'gemini-3.5-flash';
+const MAX_REQUEST_BYTES = 200 * 1024; // 200 KB safety cap
 
 // Lightweight per-instance rate limiter (uid -> timestamps[])
 const rateBuckets = new Map();
@@ -51,9 +52,24 @@ exports.aiProxy = onRequest(
     }
 
     const decoded = await verifyBearerToken(req);
-    const rateKey = decoded ? decoded.uid : req.ip || 'anon';
-    if (!checkRateLimit(rateKey)) {
+    if (!decoded) {
+      res.status(401).json({ error: { message: 'Authentication required.' } });
+      return;
+    }
+
+    if (!checkRateLimit(decoded.uid)) {
       res.status(429).json({ error: { message: 'Too many requests. Please slow down.' } });
+      return;
+    }
+
+    if (!req.body || typeof req.body !== 'object' || !Array.isArray(req.body.contents)) {
+      res.status(400).json({ error: { message: 'Invalid request body: contents array required.' } });
+      return;
+    }
+
+    const serialized = JSON.stringify(req.body);
+    if (serialized.length > MAX_REQUEST_BYTES) {
+      res.status(413).json({ error: { message: 'Request payload is too large.' } });
       return;
     }
 
@@ -72,7 +88,7 @@ exports.aiProxy = onRequest(
             'content-type': 'application/json',
             'x-goog-api-key': apiKey,
           },
-          body: JSON.stringify(req.body),
+          body: serialized,
         },
       );
       const bodyText = await upstream.text();

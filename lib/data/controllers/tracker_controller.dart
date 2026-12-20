@@ -354,6 +354,25 @@ class TrackerController extends GetxController {
     }
   }
 
+  /// Fetches the latest rows for a single tracker and formats an AI summary.
+  Future<String> getTrackerSummaryForAI(String trackerId) async {
+    final tracker = trackers.firstWhereOrNull((t) => t.id == trackerId);
+    if (tracker == null) return 'Tracker not found.';
+    try {
+      final rowsSnap = await _trackersRef
+          .doc(tracker.id)
+          .collection('rows')
+          .orderBy('date', descending: true)
+          .limit(30)
+          .get();
+      final rows = rowsSnap.docs.map((d) => TrackerRow.fromFirestore(d)).toList();
+      return _formatTrackerSummary(tracker, rows);
+    } catch (e) {
+      debugPrint('Error summarizing tracker ${tracker.id}: $e');
+      return 'Tracker Name: ${tracker.name} (unable to load entries)';
+    }
+  }
+
   /// Fetches the latest rows for every tracker and builds an accurate AI summary.
   Future<String> getAllSummariesForAI() async {
     if (trackers.isEmpty) return 'No trackers configured.';
