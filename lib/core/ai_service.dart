@@ -34,7 +34,8 @@ class AiService {
   static String _savedApiKey = '';
 
   static const String _model = 'gemini-3.5-flash';
-  static const int _maxOutputTokens = 2048;
+  static const int _maxOutputTokens = 4096;
+  static const Duration _requestTimeout = Duration(seconds: 60);
 
   static String get _effectiveApiKey =>
       _buildApiKey.isNotEmpty ? _buildApiKey : _savedApiKey;
@@ -72,7 +73,7 @@ class AiService {
 
   static Future<void> clearApiKey() => saveApiKey('');
 
-  static const int _maxToolRounds = 2;
+  static const int _maxToolRounds = 5;
 
   /// Send a message to Gemini and get a structured [AiResponse].
   /// Only include context sections that are actually relevant to the prompt.
@@ -81,6 +82,8 @@ class AiService {
   static Future<AiResponse> ask({
     required String userMessage,
     required List<Map<String, String>> history,
+    bool actionsEnabled = false,
+    bool talkMode = false,
     String? pageContext,
     String? activeEntryContext,
     String? habitsContext,
@@ -103,17 +106,35 @@ class AiService {
       );
     }
 
-    // Build system prompt focused strictly on accuracy & provided/tool data
+    // Build system prompt focused on accuracy, clarity, and smart action handoff
     final buffer = StringBuffer();
     buffer.writeln(
-      'You are a personal AI assistant embedded in ShinobiLog, a life tracker app. '
-      'Answer accurately, concisely, and strictly from the provided user data or tool results. '
-      'Never invent, guess, or extrapolate numbers, dates, or entries that are not present. '
-      'Use exact names, dates, and numbers when citing the user\'s data. '
-      'Format answers cleanly with short bullets when helpful. '
-      'Today\'s date: ${DateTime.now().toIso8601String().split('T').first}.',
+      'You are the personal AI assistant inside ShinobiLog, a life-tracking app. '
+      'Today\'s date is ${DateTime.now().toIso8601String().split('T').first}.',
     );
+    buffer.writeln('\nCore rules:');
+    buffer.writeln('- Accuracy first: base personal-data answers strictly on the context or tool results. Never invent, guess, or extrapolate missing numbers, dates, streaks, or entries.');
+    buffer.writeln('- Cite exact names, dates, and numbers (use ₹ for money amounts).');
+    buffer.writeln('- Clarity: be concise and scannable. Skip filler intros. Use short bullets for facts and **numbered lists** for suggestions/plans so the user can easily reference items like "1 and 3".');
+    buffer.writeln('- When comparing periods or analyzing trends, highlight the biggest win, the biggest gap, and concrete next steps.');
+    buffer.writeln('- Missing data: if the user asks about a section whose data isn\'t provided or access is disabled, say so plainly and point them to the matching chip above or Settings.');
+    buffer.writeln('- Honest limits: delete actions are not supported by AI — if asked to delete something, tell the user to delete it manually in the app.');
+    if (actionsEnabled) {
+      buffer.writeln('\nAction rules (AI Actions ON):');
+      buffer.writeln('- Proactive offer: NEVER call write tools when the user only asks for advice, analysis, or ideas. After giving actionable suggestions that map to ShinobiLog (habit, task, reminder, note, journal entry, money log, metric, or revision topic), number them clearly and end with one short line asking if they want any added (e.g., "Want me to add any of these to ShinobiLog? Just say which numbers.").');
+      buffer.writeln('- Executing actions: only call write tools when the user explicitly asks to add, log, save, update, or complete something (or confirms your suggestion).');
+      buffer.writeln('- Dates: resolve relative dates like "tomorrow" or "next Monday" using today\'s date in YYYY-MM-DD (or YYYY-MM-DDTHH:MM for reminders).');
+      buffer.writeln('- Disambiguation: if a tool returns multiple matching candidates, ask which one the user meant instead of guessing.');
+      buffer.writeln('- Confirmation honesty: if a tool returns status="awaiting_user_confirmation", briefly summarize what you prepared and ask the user to tap Apply below. Never claim an action is saved unless the tool returned status="completed".');
+    }
     if (pageContext != null) buffer.writeln('User is currently on: $pageContext page.');
+    if (talkMode) {
+      buffer.writeln('\nLive voice conversation mode (Talk Mode ON):');
+      buffer.writeln('- Speak naturally like a helpful friend talking face-to-face — keep replies short (1-3 conversational sentences unless asked for detail).');
+      buffer.writeln('- Avoid markdown tables, raw URLs, or heavy symbols since your reply is read aloud immediately.');
+      buffer.writeln('- Actions run automatically without confirmation buttons in Talk Mode; briefly say what you added/updated in plain speech.');
+      buffer.writeln('- If the user simply acknowledges ("ok", "thanks", "got it", "cool"), ask briefly whether they want to know or do anything else, or end the talk.');
+    }
     if (activeEntryContext != null) {
       buffer.writeln('\nCurrently open item on screen:\n$activeEntryContext');
     }
@@ -129,9 +150,9 @@ class AiService {
     }
     if (toolDeclarations != null && toolDeclarations.isNotEmpty) {
       buffer.writeln(
-        '\nYou also have read-only tools to fetch additional permitted ShinobiLog data '
-        'if the question depends on a data source not shown above (including fetching a '
-        'specific note\'s full text). Only call tools that are genuinely needed to answer accurately.',
+        '\nYou have tools to fetch permitted ShinobiLog data not shown above '
+        '(including reading a specific note\'s full text) and, if AI Actions is ON, '
+        'to create/update/complete items. Only call tools genuinely needed.',
       );
     }
 
@@ -196,7 +217,7 @@ class AiService {
               headers: headers,
               body: jsonEncode(bodyMap),
             )
-            .timeout(const Duration(seconds: 30));
+            .timeout(_requestTimeout);
 
         if (response.statusCode != 200) {
           String message = 'Unknown error';

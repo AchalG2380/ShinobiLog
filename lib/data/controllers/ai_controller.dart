@@ -1,14 +1,33 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/ai_context_router.dart';
 import '../../core/ai_service.dart';
 import '../../core/user_session.dart';
+import '../../models/task_model.dart';
+import '../models/tracker_model.dart';
 import 'task_controller.dart';
 import 'journal_controller.dart';
 import 'note_controller.dart';
 import 'tracker_controller.dart';
 import 'metric_controller.dart';
 import 'reminder_controller.dart';
+
+class AiPendingAction {
+  final String id;
+  final String domain; // 'Habits' | 'Notes' | 'Journal' | 'Money' | 'Reminders' | 'Metrics' | 'Trackers'
+  final String title;
+  final String detail;
+  final Future<String> Function() execute;
+
+  const AiPendingAction({
+    required this.id,
+    required this.domain,
+    required this.title,
+    required this.detail,
+    required this.execute,
+  });
+}
 
 class AiMessage {
   final String role; // 'user' | 'assistant'
@@ -28,15 +47,18 @@ class AiMessage {
 
 class AiController extends GetxController {
   final _db = FirebaseFirestore.instance;
+  final _uuid = const Uuid();
 
   static const int _maxHistoryTurns = 16;
   static const int _maxFullNoteChars = 8000;
 
   RxList<AiMessage> messages = <AiMessage>[].obs;
+  RxList<AiPendingAction> pendingActions = <AiPendingAction>[].obs;
   RxBool isThinking = false.obs;
+  RxBool isApplyingActions = false.obs;
   RxString currentPageContext = ''.obs;
 
-  // AI Permissions toggles (all default to false for privacy)
+  // Read permissions (all default to false for privacy)
   RxBool aiCanReadHabits = false.obs;
   RxBool aiCanReadJournal = false.obs;
   RxBool aiCanReadMoney = false.obs;
@@ -44,6 +66,53 @@ class AiController extends GetxController {
   RxBool aiCanReadTrackers = false.obs;
   RxBool aiCanReadMetrics = false.obs;
   RxBool aiCanReadReminders = false.obs;
+
+  // Single master write/action permission (default false for safety)
+  RxBool aiCanPerformActions = false.obs;
+
+  // Safety gate: ask user to confirm before applying write actions
+  RxBool aiConfirmActions = true.obs;
+
+  // Live Talk Mode tracking (auto-executes actions without confirmation & reports at end)
+  final RxList<String> talkSessionActions = <String>[].obs;
+  int _activeRequestId = 0;
+  bool _currentForceAutoExecute = false;
+
+  void startTalkSession() {
+    talkSessionActions.clear();
+  }
+
+  List<String> endTalkSession() {
+    final snapshot = List<String>.from(talkSessionActions);
+    talkSessionActions.clear();
+    return snapshot;
+  }
+
+  /// Cancels waiting on an in-flight reply (used when user interrupts in Talk Mode).
+  void cancelInFlightRequest() {
+    _activeRequestId++;
+    isThinking.value = false;
+  }
+
+  /// Appends a lightweight assistant message (used for local acks / talk session report).
+  void addAssistantMessage(String content, {List<String> usedSources = const []}) {
+    final msg = AiMessage(
+      role: 'assistant',
+      content: content,
+      usedSources: usedSources,
+    );
+    messages.add(msg);
+    _persistMessage(msg);
+  }
+
+  void addUserMessage(String content) {
+    final trimmed = content.trim();
+    if (trimmed.isEmpty) return;
+    final msg = AiMessage(role: 'user', content: trimmed);
+    messages.add(msg);
+    _persistMessage(msg);
+  }
+
   RxBool configured = AiService.isConfigured.obs;
 
   bool get isConfigured => configured.value;
@@ -132,6 +201,9 @@ class AiController extends GetxController {
         aiCanReadTrackers.value = data['aiCanReadTrackers'] ?? false;
         aiCanReadMetrics.value = data['aiCanReadMetrics'] ?? false;
         aiCanReadReminders.value = data['aiCanReadReminders'] ?? false;
+
+        aiCanPerformActions.value = data['aiCanPerformActions'] ?? false;
+        aiConfirmActions.value = data['aiConfirmActions'] ?? true;
       }
     } catch (e) {
       UserSession.reportError('load AI permissions', e, showSnackbar: false);
@@ -139,37 +211,19 @@ class AiController extends GetxController {
   }
 
   Future<void> setPermission(String key, bool value) async {
-    final prevHabits = aiCanReadHabits.value;
-    final prevJournal = aiCanReadJournal.value;
-    final prevMoney = aiCanReadMoney.value;
-    final prevNotes = aiCanReadNotes.value;
-    final prevTrackers = aiCanReadTrackers.value;
-    final prevMetrics = aiCanReadMetrics.value;
-    final prevReminders = aiCanReadReminders.value;
+    final snapshot = {
+      'habits': aiCanReadHabits.value,
+      'journal': aiCanReadJournal.value,
+      'money': aiCanReadMoney.value,
+      'notes': aiCanReadNotes.value,
+      'trackers': aiCanReadTrackers.value,
+      'metrics': aiCanReadMetrics.value,
+      'reminders': aiCanReadReminders.value,
+      'actions': aiCanPerformActions.value,
+      'confirm_actions': aiConfirmActions.value,
+    };
 
-    switch (key) {
-      case 'habits':
-        aiCanReadHabits.value = value;
-        break;
-      case 'journal':
-        aiCanReadJournal.value = value;
-        break;
-      case 'money':
-        aiCanReadMoney.value = value;
-        break;
-      case 'notes':
-        aiCanReadNotes.value = value;
-        break;
-      case 'trackers':
-        aiCanReadTrackers.value = value;
-        break;
-      case 'metrics':
-        aiCanReadMetrics.value = value;
-        break;
-      case 'reminders':
-        aiCanReadReminders.value = value;
-        break;
-    }
+    _applyPermissionLocal(key, value);
 
     try {
       await _prefsRef.set({
@@ -180,17 +234,93 @@ class AiController extends GetxController {
         'aiCanReadTrackers': aiCanReadTrackers.value,
         'aiCanReadMetrics': aiCanReadMetrics.value,
         'aiCanReadReminders': aiCanReadReminders.value,
+        'aiCanPerformActions': aiCanPerformActions.value,
+        'aiConfirmActions': aiConfirmActions.value,
       }, SetOptions(merge: true));
     } catch (e) {
-      aiCanReadHabits.value = prevHabits;
-      aiCanReadJournal.value = prevJournal;
-      aiCanReadMoney.value = prevMoney;
-      aiCanReadNotes.value = prevNotes;
-      aiCanReadTrackers.value = prevTrackers;
-      aiCanReadMetrics.value = prevMetrics;
-      aiCanReadReminders.value = prevReminders;
+      snapshot.forEach(_applyPermissionLocal);
       UserSession.reportError('save AI permissions', e);
     }
+  }
+
+  void _applyPermissionLocal(String key, bool value) {
+    switch (key) {
+      case 'habits': aiCanReadHabits.value = value; break;
+      case 'journal': aiCanReadJournal.value = value; break;
+      case 'money': aiCanReadMoney.value = value; break;
+      case 'notes': aiCanReadNotes.value = value; break;
+      case 'trackers': aiCanReadTrackers.value = value; break;
+      case 'metrics': aiCanReadMetrics.value = value; break;
+      case 'reminders': aiCanReadReminders.value = value; break;
+      case 'actions': aiCanPerformActions.value = value; break;
+      case 'confirm_actions': aiConfirmActions.value = value; break;
+    }
+  }
+
+  // ── Pending Action Confirmation Controls ───────────────────────────────────
+
+  Future<void> confirmAction(String actionId) async {
+    final action = pendingActions.firstWhereOrNull((a) => a.id == actionId);
+    if (action == null || isApplyingActions.value) return;
+    isApplyingActions.value = true;
+    try {
+      pendingActions.removeWhere((a) => a.id == actionId);
+      final summary = await action.execute();
+      final msg = AiMessage(
+        role: 'assistant',
+        content: 'Done: $summary',
+        usedSources: ['Action: ${action.domain}'],
+      );
+      messages.add(msg);
+      _persistMessage(msg);
+    } catch (e) {
+      messages.add(AiMessage(
+        role: 'assistant',
+        content: 'Failed to apply "${action.title}": $e',
+        isError: true,
+      ));
+    } finally {
+      isApplyingActions.value = false;
+    }
+  }
+
+  Future<void> confirmAllActions() async {
+    if (pendingActions.isEmpty || isApplyingActions.value) return;
+    isApplyingActions.value = true;
+    final batch = List<AiPendingAction>.from(pendingActions);
+    pendingActions.clear();
+    final doneLines = <String>[];
+    final domains = <String>{};
+    try {
+      for (final action in batch) {
+        try {
+          final summary = await action.execute();
+          doneLines.add('- $summary');
+          domains.add('Action: ${action.domain}');
+        } catch (e) {
+          doneLines.add('- Failed "${action.title}": $e');
+        }
+      }
+      if (doneLines.isNotEmpty) {
+        final msg = AiMessage(
+          role: 'assistant',
+          content: 'Applied ${doneLines.length} action(s):\n${doneLines.join("\n")}',
+          usedSources: domains.toList(),
+        );
+        messages.add(msg);
+        _persistMessage(msg);
+      }
+    } finally {
+      isApplyingActions.value = false;
+    }
+  }
+
+  void dismissAction(String actionId) {
+    pendingActions.removeWhere((a) => a.id == actionId);
+  }
+
+  void dismissAllActions() {
+    pendingActions.clear();
   }
 
   /// Called before opening the AI sheet to set page context
@@ -250,13 +380,21 @@ class AiController extends GetxController {
     }
   }
 
-  Future<void> sendMessage(
+  /// Returns the assistant [AiMessage] if this request completed (or `null` if
+  /// cancelled/superseded by a newer interrupt in Talk Mode).
+  Future<AiMessage?> sendMessage(
     String userText, {
     bool skipTrackerContext = false,
     String? activeEntryContext,
+    bool talkMode = false,
+    bool forceAutoExecute = false,
   }) async {
     final trimmed = userText.trim();
-    if (trimmed.isEmpty || isThinking.value) return;
+    if (trimmed.isEmpty) return null;
+    if (!talkMode && isThinking.value) return null;
+
+    final reqId = ++_activeRequestId;
+    _currentForceAutoExecute = forceAutoExecute;
 
     final userMsg = AiMessage(role: 'user', content: trimmed);
     messages.add(userMsg);
@@ -397,6 +535,8 @@ class AiController extends GetxController {
       final response = await AiService.ask(
         userMessage: trimmed,
         history: history,
+        actionsEnabled: aiCanPerformActions.value,
+        talkMode: talkMode,
         pageContext: currentPageContext.value.isEmpty ? null : currentPageContext.value,
         activeEntryContext: activeEntryContext,
         habitsContext: habitsCtx,
@@ -412,6 +552,9 @@ class AiController extends GetxController {
         onToolCall: _executeToolCall,
       );
 
+      // Drop stale response if user interrupted with a newer voice prompt.
+      if (reqId != _activeRequestId) return null;
+
       final assistantMsg = AiMessage(
         role: 'assistant',
         content: response.text,
@@ -420,8 +563,12 @@ class AiController extends GetxController {
       );
       messages.add(assistantMsg);
       _persistMessage(assistantMsg);
+      return assistantMsg;
     } finally {
-      isThinking.value = false;
+      if (reqId == _activeRequestId) {
+        isThinking.value = false;
+        _currentForceAutoExecute = false;
+      }
     }
   }
 
@@ -515,7 +662,232 @@ class AiController extends GetxController {
       });
     }
 
+    // ── Write / Action Tools (enabled by single master permission) ──
+    if (aiCanPerformActions.value && Get.isRegistered<TaskController>()) {
+      tools.add({
+        'name': 'create_task',
+        'description': 'Create a new task or habit for the user.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Short task or habit title.'},
+            'isTask': {'type': 'BOOLEAN', 'description': 'true for a task, false for a habit.'},
+            'type': {'type': 'STRING', 'description': '"checkbox" or "counter". Defaults to "checkbox".'},
+            'recurrence': {'type': 'STRING', 'description': '"once", "daily", "weekly", or "monthly".'},
+            'dueDate': {'type': 'STRING', 'description': 'Optional due date in YYYY-MM-DD format.'},
+            'reminderTime': {'type': 'STRING', 'description': 'Optional reminder time in 24h HH:MM format.'},
+            'description': {'type': 'STRING', 'description': 'Optional description.'},
+          },
+          'required': ['title'],
+        },
+      });
+      tools.add({
+        'name': 'complete_task',
+        'description': 'Mark an existing checkbox task or habit as done (or not done) for a date.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Title of the task or habit.'},
+            'date': {'type': 'STRING', 'description': 'Optional date in YYYY-MM-DD (defaults to today).'},
+            'done': {'type': 'BOOLEAN', 'description': 'true to mark done, false to mark pending. Defaults to true.'},
+          },
+          'required': ['title'],
+        },
+      });
+      tools.add({
+        'name': 'log_habit_count',
+        'description': 'Add to or set the count for a counter habit (e.g., 10 push-ups done).',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Title of the counter habit.'},
+            'count': {'type': 'INTEGER', 'description': 'Positive count value.'},
+            'mode': {'type': 'STRING', 'description': '"add" to increment (default) or "set" to replace today\'s count.'},
+            'date': {'type': 'STRING', 'description': 'Optional date in YYYY-MM-DD (defaults to today).'},
+          },
+          'required': ['title', 'count'],
+        },
+      });
+    }
+
+    if (aiCanPerformActions.value && Get.isRegistered<NoteController>()) {
+      tools.add({
+        'name': 'create_note',
+        'description': 'Create a new note with title, body text, and optional folder name.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Note title.'},
+            'body': {'type': 'STRING', 'description': 'Note content text.'},
+            'folderName': {'type': 'STRING', 'description': 'Optional existing folder name.'},
+          },
+          'required': ['title', 'body'],
+        },
+      });
+      tools.add({
+        'name': 'update_note',
+        'description': 'Append text to or replace the content of an existing note.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Existing note title.'},
+            'text': {'type': 'STRING', 'description': 'Text to append or replace with.'},
+            'mode': {'type': 'STRING', 'description': '"append" (default) or "replace".'},
+          },
+          'required': ['title', 'text'],
+        },
+      });
+    }
+
+    if (aiCanPerformActions.value && Get.isRegistered<JournalController>()) {
+      tools.add({
+        'name': 'save_journal_entry',
+        'description': 'Create or update a journal entry for a specific date.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'date': {'type': 'STRING', 'description': 'Date in YYYY-MM-DD (defaults to today).'},
+            'title': {'type': 'STRING', 'description': 'Entry title.'},
+            'body': {'type': 'STRING', 'description': 'Entry text.'},
+            'mood': {'type': 'STRING', 'description': 'Optional single mood emoji.'},
+          },
+          'required': ['body'],
+        },
+      });
+      tools.add({
+        'name': 'add_transaction',
+        'description': 'Log an income, expense, or investment transaction.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'type': {'type': 'STRING', 'description': '"income", "expense", or "investment".'},
+            'amount': {'type': 'NUMBER', 'description': 'Amount in INR (positive number).'},
+            'category': {'type': 'STRING', 'description': 'Category such as Food, Travel, Salary, Study.'},
+            'note': {'type': 'STRING', 'description': 'Optional note.'},
+            'date': {'type': 'STRING', 'description': 'Optional YYYY-MM-DD (defaults to today).'},
+          },
+          'required': ['type', 'amount', 'category'],
+        },
+      });
+    }
+
+    if (aiCanPerformActions.value && Get.isRegistered<ReminderController>()) {
+      tools.add({
+        'name': 'add_reminder',
+        'description': 'Create a scheduled reminder notification.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Reminder title.'},
+            'dateTime': {'type': 'STRING', 'description': 'Local ISO date-time YYYY-MM-DDTHH:MM.'},
+            'recurrence': {'type': 'STRING', 'description': '"once" (default), "daily", or "weekly".'},
+          },
+          'required': ['title', 'dateTime'],
+        },
+      });
+      tools.add({
+        'name': 'complete_reminder',
+        'description': 'Mark an existing reminder as completed (advances recurring reminders).',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'title': {'type': 'STRING', 'description': 'Title of the reminder.'},
+          },
+          'required': ['title'],
+        },
+      });
+    }
+
+    if (aiCanPerformActions.value && Get.isRegistered<MetricController>()) {
+      tools.add({
+        'name': 'log_body_metric',
+        'description': 'Log weight (kg) and optional height (cm) body metric.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'weight': {'type': 'NUMBER', 'description': 'Weight in kg.'},
+            'height': {'type': 'NUMBER', 'description': 'Optional height in cm.'},
+            'note': {'type': 'STRING', 'description': 'Optional note.'},
+            'date': {'type': 'STRING', 'description': 'Optional YYYY-MM-DD (defaults to today).'},
+          },
+          'required': ['weight'],
+        },
+      });
+    }
+
+    if (aiCanPerformActions.value && Get.isRegistered<TrackerController>()) {
+      tools.add({
+        'name': 'add_revision_topic',
+        'description': 'Add a topic to a spaced-repetition Revision tracker (auto-schedules Day 3/7/21 reminders).',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'trackerName': {'type': 'STRING', 'description': 'Name of the revision tracker.'},
+            'topic': {'type': 'STRING', 'description': 'Topic name to schedule.'},
+            'firstLearnedDate': {'type': 'STRING', 'description': 'Optional YYYY-MM-DD (defaults to today).'},
+          },
+          'required': ['trackerName', 'topic'],
+        },
+      });
+    }
+
     return tools;
+  }
+
+  DateTime _parseDateOrToday(String? raw) {
+    if (raw != null && raw.trim().isNotEmpty) {
+      final parsed = DateTime.tryParse(raw.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
+  }
+
+  String _fmtDate(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, "0")}-${d.day.toString().padLeft(2, "0")}';
+
+  Future<Map<String, dynamic>> _runOrQueueAction({
+    required String domain,
+    required String title,
+    required String detail,
+    required Future<String> Function() execute,
+  }) async {
+    if (aiConfirmActions.value && !_currentForceAutoExecute) {
+      pendingActions.add(AiPendingAction(
+        id: _uuid.v4(),
+        domain: domain,
+        title: title,
+        detail: detail,
+        execute: execute,
+      ));
+      return {
+        'status': 'awaiting_user_confirmation',
+        'action': title,
+        'detail': detail,
+        '_sourceLabel': 'Pending: $title',
+      };
+    }
+    final summary = await execute();
+    if (_currentForceAutoExecute) {
+      talkSessionActions.add(summary);
+    }
+    return {
+      'status': 'completed',
+      'summary': summary,
+      '_sourceLabel': 'Action: $domain',
+    };
+  }
+
+  /// Finds items matching [query] case-insensitively (prefers exact match).
+  List<T> _matchByTitle<T>(
+    Iterable<T> items,
+    String query,
+    String Function(T item) labelOf,
+  ) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return [];
+    final exact = items.where((i) => labelOf(i).trim().toLowerCase() == q).toList();
+    if (exact.isNotEmpty) return exact;
+    return items.where((i) => labelOf(i).toLowerCase().contains(q)).toList();
   }
 
   Future<Map<String, dynamic>> _executeToolCall(
@@ -607,6 +979,395 @@ class AiController extends GetxController {
           return {'error': 'Reminders permission disabled'};
         }
         return {'data': _getRemindersSummary(), '_sourceLabel': 'Reminders'};
+
+      // ── Write Actions ──────────────────────────────────────────────────────
+      case 'create_task': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<TaskController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final title = (args['title']?.toString() ?? '').trim();
+        if (title.isEmpty) return {'error': 'Task title is required.'};
+        final isTask = args['isTask'] as bool? ?? true;
+        final rawType = (args['type']?.toString() ?? 'checkbox').toLowerCase();
+        final type = rawType == 'counter' ? 'counter' : 'checkbox';
+        final rawRec = (args['recurrence']?.toString() ?? (isTask ? 'once' : 'daily')).toLowerCase();
+        final recurrence = ['once', 'daily', 'weekly', 'monthly'].contains(rawRec)
+            ? rawRec
+            : (isTask ? 'once' : 'daily');
+        final dueDate = args['dueDate'] != null
+            ? DateTime.tryParse(args['dueDate'].toString())
+            : null;
+        final reminderTime = args['reminderTime']?.toString().trim();
+        final description = args['description']?.toString().trim();
+
+        final label = isTask ? 'Create task "$title"' : 'Create habit "$title"';
+        final detailParts = <String>[
+          recurrence,
+          if (type == 'counter') 'counter',
+          if (dueDate != null) 'due ${_fmtDate(dueDate)}',
+          if (reminderTime != null && reminderTime.isNotEmpty) 'at $reminderTime',
+        ];
+        final taskCtrl = Get.find<TaskController>();
+        return _runOrQueueAction(
+          domain: 'Habits',
+          title: label,
+          detail: detailParts.join(' · '),
+          execute: () async {
+            final model = TaskModel(
+              id: _uuid.v4(),
+              title: title,
+              type: type,
+              recurrence: recurrence,
+              createdAt: DateTime.now(),
+              showOnHome: true,
+              description: (description?.isNotEmpty == true) ? description : null,
+              dueDate: dueDate,
+              reminderTime: (reminderTime?.isNotEmpty == true) ? reminderTime : null,
+              isTask: isTask,
+            );
+            await taskCtrl.addTask(model);
+            return 'Created ${isTask ? "task" : "habit"} "$title" (${detailParts.join(", ")})';
+          },
+        );
+      }
+
+      case 'complete_task': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<TaskController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final taskCtrl = Get.find<TaskController>();
+        final query = args['title']?.toString() ?? '';
+        final matches = _matchByTitle(taskCtrl.tasks, query, (t) => t.title);
+        if (matches.isEmpty) {
+          return {'error': 'No task or habit found matching "$query".'};
+        }
+        if (matches.length > 1) {
+          return {
+            'error': 'Multiple items match "$query". Ask the user which one.',
+            'candidates': matches.map((m) => m.title).toList(),
+          };
+        }
+        final task = matches.first;
+        final date = _parseDateOrToday(args['date']?.toString());
+        final desiredDone = args['done'] as bool? ?? true;
+        return _runOrQueueAction(
+          domain: 'Habits',
+          title: '${desiredDone ? "Complete" : "Uncheck"} "${task.title}"',
+          detail: 'Date: ${_fmtDate(date)}',
+          execute: () async {
+            final currentDone = taskCtrl.todayLogs[task.id]?.done == true;
+            final isToday = _fmtDate(date) == _fmtDate(DateTime.now());
+            if (!isToday || currentDone != desiredDone) {
+              await taskCtrl.toggleDone(task.id, date);
+            }
+            return 'Marked "${task.title}" as ${desiredDone ? "done" : "pending"} for ${_fmtDate(date)}';
+          },
+        );
+      }
+
+      case 'log_habit_count': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<TaskController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final taskCtrl = Get.find<TaskController>();
+        final query = args['title']?.toString() ?? '';
+        final rawCount = args['count'];
+        final count = rawCount is num ? rawCount.toInt() : int.tryParse(rawCount?.toString() ?? '');
+        if (count == null || count < 0) {
+          return {'error': 'A non-negative integer count is required.'};
+        }
+        final matches = _matchByTitle(
+          taskCtrl.tasks.where((t) => t.type == 'counter'),
+          query,
+          (t) => t.title,
+        );
+        if (matches.isEmpty) {
+          return {'error': 'No counter habit found matching "$query".'};
+        }
+        if (matches.length > 1) {
+          return {
+            'error': 'Multiple counter habits match "$query". Ask the user which one.',
+            'candidates': matches.map((m) => m.title).toList(),
+          };
+        }
+        final habit = matches.first;
+        final mode = (args['mode']?.toString() ?? 'add').toLowerCase() == 'set' ? 'set' : 'add';
+        final date = _parseDateOrToday(args['date']?.toString());
+        return _runOrQueueAction(
+          domain: 'Habits',
+          title: mode == 'add' ? 'Add +$count to "${habit.title}"' : 'Set "${habit.title}" to $count',
+          detail: 'Date: ${_fmtDate(date)}',
+          execute: () async {
+            if (mode == 'add') {
+              await taskCtrl.addCount(habit.id, date, count);
+              return 'Added +$count to "${habit.title}" on ${_fmtDate(date)}';
+            } else {
+              await taskCtrl.updateCount(habit.id, date, count);
+              return 'Set "${habit.title}" to $count on ${_fmtDate(date)}';
+            }
+          },
+        );
+      }
+
+      case 'create_note': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<NoteController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final noteCtrl = Get.find<NoteController>();
+        final title = (args['title']?.toString() ?? '').trim();
+        final body = args['body']?.toString() ?? '';
+        if (title.isEmpty) return {'error': 'Note title is required.'};
+        final folderName = (args['folderName']?.toString() ?? '').trim();
+        String folderId = '';
+        String folderLabel = 'Unfiled';
+        if (folderName.isNotEmpty) {
+          final matches = _matchByTitle(noteCtrl.folders, folderName, (f) => f.name);
+          if (matches.isNotEmpty) {
+            folderId = matches.first.id;
+            folderLabel = matches.first.name;
+          }
+        }
+        final preview = body.length > 80 ? '${body.substring(0, 80)}...' : body;
+        return _runOrQueueAction(
+          domain: 'Notes',
+          title: 'Create note "$title"',
+          detail: 'Folder: $folderLabel${preview.isNotEmpty ? " · $preview" : ""}',
+          execute: () async {
+            final created = await noteCtrl.addNote(folderId: folderId, title: title);
+            await noteCtrl.updateNote(created.copyWith(
+              title: title,
+              body: body,
+              updatedAt: DateTime.now(),
+            ));
+            return 'Created note "$title" in $folderLabel';
+          },
+        );
+      }
+
+      case 'update_note': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<NoteController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final noteCtrl = Get.find<NoteController>();
+        final query = args['title']?.toString() ?? '';
+        final text = args['text']?.toString() ?? '';
+        final mode = (args['mode']?.toString() ?? 'append').toLowerCase() == 'replace' ? 'replace' : 'append';
+        final matches = _matchByTitle(noteCtrl.notes, query, (n) => n.title);
+        if (matches.isEmpty) {
+          return {'error': 'No note found matching "$query".'};
+        }
+        if (matches.length > 1) {
+          return {
+            'error': 'Multiple notes match "$query". Ask the user which one.',
+            'candidates': matches.map((m) => m.title).toList(),
+          };
+        }
+        final note = matches.first;
+        final preview = text.length > 80 ? '${text.substring(0, 80)}...' : text;
+        return _runOrQueueAction(
+          domain: 'Notes',
+          title: '${mode == "append" ? "Append to" : "Replace"} note "${note.title}"',
+          detail: preview,
+          execute: () async {
+            final newBody = mode == 'append'
+                ? (note.body.isEmpty ? text : '${note.body}\n\n$text')
+                : text;
+            await noteCtrl.updateNote(note.copyWith(
+              body: newBody,
+              updatedAt: DateTime.now(),
+            ));
+            return 'Updated note "${note.title}" ($mode)';
+          },
+        );
+      }
+
+      case 'save_journal_entry': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<JournalController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final journalCtrl = Get.find<JournalController>();
+        final date = _parseDateOrToday(args['date']?.toString());
+        final body = args['body']?.toString() ?? '';
+        final title = (args['title']?.toString() ?? '').trim();
+        final mood = args['mood']?.toString().trim();
+        final preview = body.length > 80 ? '${body.substring(0, 80)}...' : body;
+        return _runOrQueueAction(
+          domain: 'Journal',
+          title: 'Save journal entry (${_fmtDate(date)})',
+          detail: '${mood?.isNotEmpty == true ? "$mood " : ""}${title.isNotEmpty ? "$title · " : ""}$preview',
+          execute: () async {
+            await journalCtrl.saveEntry(
+              date: date,
+              title: title,
+              body: body,
+              mood: (mood?.isNotEmpty == true) ? mood : null,
+            );
+            return 'Saved journal entry for ${_fmtDate(date)}';
+          },
+        );
+      }
+
+      case 'add_transaction': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<JournalController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final journalCtrl = Get.find<JournalController>();
+        final rawType = (args['type']?.toString() ?? 'expense').toLowerCase();
+        final type = ['income', 'expense', 'investment'].contains(rawType) ? rawType : 'expense';
+        final rawAmount = args['amount'];
+        final amount = rawAmount is num
+            ? rawAmount.toDouble()
+            : double.tryParse(rawAmount?.toString() ?? '');
+        if (amount == null || amount <= 0) {
+          return {'error': 'A positive amount is required.'};
+        }
+        final category = (args['category']?.toString() ?? 'General').trim();
+        final note = (args['note']?.toString() ?? '').trim();
+        final date = _parseDateOrToday(args['date']?.toString());
+        return _runOrQueueAction(
+          domain: 'Money',
+          title: 'Log $type ₹${amount.toStringAsFixed(0)}',
+          detail: '$category · ${_fmtDate(date)}${note.isNotEmpty ? " · $note" : ""}',
+          execute: () async {
+            await journalCtrl.addTransaction(
+              amount: amount,
+              type: type,
+              category: category,
+              note: note,
+              date: date,
+            );
+            return 'Logged $type ₹${amount.toStringAsFixed(0)} ($category)';
+          },
+        );
+      }
+
+      case 'add_reminder': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<ReminderController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final reminderCtrl = Get.find<ReminderController>();
+        final title = (args['title']?.toString() ?? '').trim();
+        final rawDt = args['dateTime']?.toString() ?? '';
+        final dt = DateTime.tryParse(rawDt);
+        if (title.isEmpty || dt == null) {
+          return {'error': 'Valid title and YYYY-MM-DDTHH:MM dateTime are required.'};
+        }
+        final rawRec = (args['recurrence']?.toString() ?? 'once').toLowerCase();
+        final recurrence = (rawRec == 'daily' || rawRec == 'weekly') ? rawRec : null;
+        final timeStr = '${dt.hour.toString().padLeft(2, "0")}:${dt.minute.toString().padLeft(2, "0")}';
+        return _runOrQueueAction(
+          domain: 'Reminders',
+          title: 'Add reminder "$title"',
+          detail: '${_fmtDate(dt)} at $timeStr${recurrence != null ? " ($recurrence)" : ""}',
+          execute: () async {
+            await reminderCtrl.addReminder(
+              title: title,
+              dateTime: dt,
+              recurrence: recurrence,
+            );
+            return 'Scheduled reminder "$title" for ${_fmtDate(dt)} at $timeStr';
+          },
+        );
+      }
+
+      case 'complete_reminder': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<ReminderController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final reminderCtrl = Get.find<ReminderController>();
+        final query = args['title']?.toString() ?? '';
+        final matches = _matchByTitle(
+          reminderCtrl.upcomingReminders,
+          query,
+          (r) => r.title,
+        );
+        if (matches.isEmpty) {
+          return {'error': 'No upcoming reminder found matching "$query".'};
+        }
+        if (matches.length > 1) {
+          return {
+            'error': 'Multiple reminders match "$query". Ask the user which one.',
+            'candidates': matches.map((m) => m.title).toList(),
+          };
+        }
+        final r = matches.first;
+        return _runOrQueueAction(
+          domain: 'Reminders',
+          title: 'Complete reminder "${r.title}"',
+          detail: r.recurrenceLabel,
+          execute: () async {
+            await reminderCtrl.markCompleted(r.id);
+            return 'Completed reminder "${r.title}"';
+          },
+        );
+      }
+
+      case 'log_body_metric': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<MetricController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final metricCtrl = Get.find<MetricController>();
+        final rawWeight = args['weight'];
+        final weight = rawWeight is num
+            ? rawWeight.toDouble()
+            : double.tryParse(rawWeight?.toString() ?? '');
+        if (weight == null || weight <= 0) {
+          return {'error': 'A positive weight in kg is required.'};
+        }
+        final rawHeight = args['height'];
+        final height = rawHeight is num
+            ? rawHeight.toDouble()
+            : (rawHeight != null ? double.tryParse(rawHeight.toString()) : null);
+        final note = args['note']?.toString().trim();
+        final date = _parseDateOrToday(args['date']?.toString());
+        return _runOrQueueAction(
+          domain: 'Metrics',
+          title: 'Log weight ${weight.toStringAsFixed(1)} kg',
+          detail: '${_fmtDate(date)}${height != null ? " · ${height.toStringAsFixed(0)} cm" : ""}',
+          execute: () async {
+            await metricCtrl.addMetric(
+              weight: weight,
+              height: height,
+              date: date,
+              note: (note?.isNotEmpty == true) ? note : null,
+            );
+            return 'Logged body metric: ${weight.toStringAsFixed(1)} kg on ${_fmtDate(date)}';
+          },
+        );
+      }
+
+      case 'add_revision_topic': {
+        if (!aiCanPerformActions.value || !Get.isRegistered<TrackerController>()) {
+          return {'error': 'AI Actions permission is disabled. Ask the user to enable "Allow AI to perform actions".'};
+        }
+        final trackerCtrl = Get.find<TrackerController>();
+        final tQuery = args['trackerName']?.toString() ?? '';
+        final topic = (args['topic']?.toString() ?? '').trim();
+        if (topic.isEmpty) return {'error': 'Topic name is required.'};
+        final matches = _matchByTitle(
+          trackerCtrl.trackers.where((t) => t.type == TrackerType.revision),
+          tQuery,
+          (t) => t.name,
+        );
+        if (matches.isEmpty) {
+          return {'error': 'No revision tracker found matching "$tQuery".'};
+        }
+        final tracker = matches.first;
+        final learned = _parseDateOrToday(args['firstLearnedDate']?.toString());
+        return _runOrQueueAction(
+          domain: 'Trackers',
+          title: 'Schedule revision "$topic"',
+          detail: '${tracker.name} · Learned ${_fmtDate(learned)} (Day 3/7/21)',
+          execute: () async {
+            await trackerCtrl.addRevisionTopic(
+              trackerId: tracker.id,
+              topic: topic,
+              firstLearned: learned,
+            );
+            return 'Scheduled "$topic" in ${tracker.name} (Day 3, 7, 21 reminders set)';
+          },
+        );
+      }
 
       default:
         return {'error': 'Unknown tool: $name'};

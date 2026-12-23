@@ -6,7 +6,7 @@ admin.initializeApp();
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 const DEFAULT_MODEL = 'gemini-3.5-flash';
-const MAX_REQUEST_BYTES = 200 * 1024; // 200 KB safety cap
+const MAX_REQUEST_BYTES = 512 * 1024; // 512 KB safety cap
 
 // Lightweight per-instance rate limiter (uid -> timestamps[])
 const rateBuckets = new Map();

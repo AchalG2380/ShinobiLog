@@ -243,22 +243,27 @@ class TaskController extends GetxController {
     }
   }
 
-  /// Increment counter atomically (safe against rapid double-taps).
-  Future<void> incrementCount(String taskId, DateTime date) async {
+  /// Increment counter atomically by [delta] (safe against rapid taps / AI logs).
+  Future<void> addCount(String taskId, DateTime date, int delta) async {
+    if (delta == 0) return;
     final docRef = _logsRef.doc(TaskLog(taskId: taskId, date: date).docId);
     try {
       await docRef.set(
         {
           'taskId': taskId,
           'date': Timestamp.fromDate(_dayStart(date)),
-          'count': FieldValue.increment(1),
+          'count': FieldValue.increment(delta),
         },
         SetOptions(merge: true),
       );
     } catch (e) {
-      UserSession.reportError('increment counter', e);
+      UserSession.reportError('update counter', e);
     }
   }
+
+  /// Increment counter atomically (safe against rapid double-taps).
+  Future<void> incrementCount(String taskId, DateTime date) =>
+      addCount(taskId, date, 1);
 
   /// Decrement counter atomically (floor 0).
   Future<void> decrementCount(String taskId, DateTime date) async {

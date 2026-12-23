@@ -136,15 +136,16 @@ class SettingsScreen extends StatelessWidget {
               // ── AI CONTEXT PERMISSIONS SECTION ───────────────────────
               _buildSectionTitle('AI Assistant Access'),
               const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
+              Material(
+                color: AppColors.card,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white12),
+                  side: const BorderSide(color: Colors.white12),
                 ),
-                child: Column(
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
                   children: [
                     Obx(() => _buildSwitchTile(
                           icon: Icons.checklist_rtl_rounded,
@@ -223,6 +224,39 @@ class SettingsScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 14),
                       child: Divider(color: Colors.white12, height: 1),
                     ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(14, 14, 14, 6),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'AI ACTIONS (WRITE ACCESS)',
+                          style: TextStyle(
+                            color: Colors.amberAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.bolt_rounded,
+                          title: 'Allow AI to do stuff in the app',
+                          subtitle: 'Create, log, update & complete tasks, notes, journal, money, reminders, metrics & revisions (never deletes)',
+                          value: aiCtrl.aiCanPerformActions.value,
+                          onChanged: (v) => aiCtrl.setPermission('actions', v),
+                        )),
+                    Obx(() => _buildSwitchTile(
+                          icon: Icons.verified_user_outlined,
+                          title: 'Ask before applying changes',
+                          subtitle: 'Shows Confirm / Dismiss preview for AI actions',
+                          value: aiCtrl.aiConfirmActions.value,
+                          onChanged: (v) => aiCtrl.setPermission('confirm_actions', v),
+                        )),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Divider(color: Colors.white12, height: 1),
+                    ),
                     Obx(() {
                       final active = aiCtrl.configured.value;
                       final sourceText = AiService.hasProxy
@@ -254,6 +288,7 @@ class SettingsScreen extends StatelessWidget {
                       );
                     }),
                   ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
