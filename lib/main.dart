@@ -14,6 +14,7 @@ import 'core/app_colors.dart';
 import 'core/app_strings.dart';
 import 'screens/main_shell.dart';
 import 'screens/onBoarding/splash_screen.dart';
+import 'screens/ui_preview_switcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,8 @@ class MyApp extends StatelessWidget {
         ),
         fontFamily: 'Inter',
       ),
-      home: const AppRouter(),
+      // TODO: Switch back to AppRouter() once Login & Journal shell are wired.
+      home: const UiPreviewSwitcher(),
     );
   }
 }
