@@ -105,6 +105,149 @@ service cloud.firestore {
       match /settings/{settingId} {
         allow read, write: if isOwner(userId);
       }
+
+      // ── 9 New Modules (465c8de) ───────────────────────────────────────────
+
+      match /achievements/{achievementId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.text, 1000)
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.colorValue is int
+          && request.resource.data.tilt is number;
+      }
+
+      match /bingo_boards/{boardId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.kind in ['year', 'month']
+          && isShortString(request.resource.data.periodKey, 16)
+          && request.resource.data.cells is list
+          && request.resource.data.cells.size() == 25;
+      }
+
+      match /books/{bookId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.title, 200)
+          && request.resource.data.isRead is bool
+          && request.resource.data.spineColorValue is int
+          && request.resource.data.heightFactor is number
+          && request.resource.data.heightFactor >= 0.5
+          && request.resource.data.heightFactor <= 1.5
+          && request.resource.data.width is number
+          && request.resource.data.width >= 10
+          && request.resource.data.width <= 100;
+      }
+
+      // Server-enforced immutable time-lock for Future Letters.
+      match /future_letters/{letterId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isShortString(request.resource.data.body, 20000)
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.unlockDate is timestamp
+          && request.resource.data.unlockDate > request.time
+          && request.resource.data.isOpened == false;
+        allow update: if isOwner(userId)
+          && request.resource.data.body == resource.data.body
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.unlockDate == resource.data.unlockDate
+          && resource.data.isOpened == false
+          && request.resource.data.isOpened == true
+          && request.time >= resource.data.unlockDate;
+      }
+
+      match /movies/{movieId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.title, 200)
+          && request.resource.data.isWatched is bool
+          && request.resource.data.frameColorValue is int;
+      }
+
+      match /one_sentence_entries/{dateKey} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.dateKey, 16)
+          && request.resource.data.date is timestamp
+          && isShortString(request.resource.data.sentence, 1000);
+      }
+
+      match /photo_a_day/{dateKey} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.dateKey, 16)
+          && request.resource.data.date is timestamp
+          && (!('caption' in request.resource.data) || isShortString(request.resource.data.caption, 500))
+          && (!('imageUrl' in request.resource.data) || isShortString(request.resource.data.imageUrl, 2000));
+      }
+
+      match /photo_a_day_months/{monthKey} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.monthKey, 10)
+          && request.resource.data.year is int
+          && request.resource.data.month is int
+          && request.resource.data.month >= 1
+          && request.resource.data.month <= 12
+          && isShortString(request.resource.data.notes, 10000);
+      }
+
+      match /vision_board_items/{itemId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.type in ['photo', 'textCard', 'sticker']
+          && request.resource.data.x is number
+          && request.resource.data.x >= -0.5
+          && request.resource.data.x <= 1.5
+          && request.resource.data.y is number
+          && request.resource.data.y >= -0.5
+          && request.resource.data.y <= 1.5
+          && request.resource.data.scale is number
+          && request.resource.data.scale >= 0.2
+          && request.resource.data.scale <= 5.0
+          && request.resource.data.rotation is number
+          && request.resource.data.zIndex is int
+          && isShortString(request.resource.data.text, 500);
+      }
+
+      match /scrapbook_pages/{pageId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isShortString(request.resource.data.title, 120)
+          && request.resource.data.textureIndex is int
+          && request.resource.data.textureIndex >= 0
+          && request.resource.data.textureIndex <= 20
+          && request.resource.data.order is int;
+
+        match /items/{itemId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && request.resource.data.type in ['photo', 'paperCutout', 'washiTape', 'sticker']
+            && request.resource.data.x is number
+            && request.resource.data.x >= -0.5
+            && request.resource.data.x <= 1.5
+            && request.resource.data.y is number
+            && request.resource.data.y >= -0.5
+            && request.resource.data.y <= 1.5
+            && request.resource.data.scale is number
+            && request.resource.data.scale >= 0.2
+            && request.resource.data.scale <= 5.0
+            && isShortString(request.resource.data.text, 1000);
+        }
+
+        match /strokes/{strokeId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && request.resource.data.points is list
+            && request.resource.data.points.size() <= 1000
+            && request.resource.data.strokeWidth is number
+            && request.resource.data.strokeWidth >= 0.5
+            && request.resource.data.strokeWidth <= 40
+            && request.resource.data.colorValue is int;
+        }
+      }
     }
 
     // Deny all other paths by default.

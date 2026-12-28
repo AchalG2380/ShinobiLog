@@ -31,6 +31,30 @@
         { "fieldPath": "type", "order": "ASCENDING" },
         { "fieldPath": "date", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "books",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "order", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "movies",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "order", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "future_letters",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isOpened", "order": "ASCENDING" },
+        { "fieldPath": "unlockDate", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
